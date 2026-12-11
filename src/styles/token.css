@@ -1,0 +1,24 @@
+:root {
+  --bg: #f4f1ec;
+  --surface: #ffffff;
+  --ink: #27242d;
+  --muted: #6f6a76;
+  --line: #e4ded4;
+  --acc: #f97e1d;
+  --acc-ink: #27242d;
+  --pill: #27242d;
+  --pill-ink: #ffffff;
+  --radius: 26px;
+}
+
+[data-theme="dark"] {
+  --bg: #1a1a1a;
+  --surface: #262626;
+  --ink: #ffffff;
+  --muted: #a8a3ae;
+  --line: #303030;
+  --pill: #f4f1ec;
+  --pill-ink: #27242d;
+}
+
+html, body { background: var(--bg); color: var(--ink); }

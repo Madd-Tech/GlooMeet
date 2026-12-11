@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router-dom'
 import './index.css'
 import './styles/kerangka.css'
 import { router } from './router'
+import './styles/token.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
