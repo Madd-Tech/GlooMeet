@@ -1,0 +1,47 @@
+/* Gaya sementara untuk kerangka halaman. Boleh dihapus saat UI asli dibuat. */
+.layout-auth,
+.layout-main {
+  flex: 1;
+  padding: 24px 16px 96px;
+  text-align: left;
+}
+.layout-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+.tabbar {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.tabbar a {
+  padding: 14px 4px;
+  text-align: center;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 14px;
+}
+.tabbar a.active {
+  color: var(--text-h);
+  font-weight: 600;
+}
+.ph h1 {
+  margin: 4px 0 8px;
+  font-size: 28px;
+  color: var(--text-h);
+}
+.ph-route {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.ph-links {
+  margin-top: 20px;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+}
