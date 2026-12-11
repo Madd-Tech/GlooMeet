@@ -1,0 +1,199 @@
+/*
+ * Token desain GlooMeet.
+ * Sumber: prototipe "GlooMeet — Prototipe", blok "Palet baru" (krem #F4F1EC,
+ * oranye #F97E1D, gelap #27242D, putih). Nama token mengikuti prototipe.
+ *
+ * Aturan pakai:
+ * - Komponen dan halaman hanya memakai token ini (lewat kelas Tailwind
+ *   seperti bg-surface, text-ink, rounded-card), tidak menulis hex sendiri.
+ * - --acc (oranye) untuk isian/ikon/aksen, BUKAN untuk teks di atas --bg:
+ *   kontrasnya di bawah AA. Teks di atas --acc pakai --acc-ink.
+ * - Tema dipasang lewat atribut data-theme="light|dark" (lihat useTheme).
+ *   Selektor juga berlaku di elemen mana pun, jadi satu bagian halaman bisa
+ *   dipaksa ke tema lain (dipakai di /dev/ui).
+ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Permukaan */
+  --bg: #f4f1ec;
+  --surface: #ffffff;
+  --surface-2: #f4f1ec;
+  --chip: #efebe4;
+  --soft: #f4f1ec;
+  --track: #e7e2da;
+  --inkbox: #27242d; /* panel gelap: hero, toast, kartu progres */
+
+  /* Teks */
+  --ink: #27242d;
+  --muted: #625d69; /* 5.8:1 di atas --bg */
+  --teal-ink: #27242d; /* nama warisan prototipe: warna aksen-teks aktif */
+
+  /* Garis */
+  --line: #e7e2da;
+  --edge: #8e8892; /* garis kontrol (input, tombol garis): 3:1 di atas --surface */
+
+  /* Aksen */
+  --acc: #f97e1d;
+  --acc-ink: #27242d;
+  --pill: #27242d; /* tombol utama & elemen terpilih */
+  --pill-ink: #ffffff;
+  --pill-acc: #f97e1d; /* ikon di dalam tombol utama */
+  --hl: #f97e1d;
+  --hl-soft: #fde6d2;
+  --red: #df2531; /* aksen merah: garis margin kartu tiket */
+
+  /* Status */
+  --err: #b4232c;
+  --err-bg: #fcebec;
+  --focus: #27242d;
+
+  /* Motif kartu tiket (.paper di prototipe) */
+  --paper: #ffffff;
+  --paper-rule: #e7e2da;
+  --paper-margin: rgb(223 37 49 / 0.32);
+  --paper-hole: rgb(39 36 45 / 0.14);
+
+  /* Bayangan */
+  --elev-soft: 0 1px 2px rgb(39 36 45 / 0.05), 0 8px 24px -12px rgb(39 36 45 / 0.12);
+  --elev-nav: 0 10px 30px rgb(39 36 45 / 0.1);
+  --elev-sheet: 0 -12px 32px rgb(39 36 45 / 0.18);
+  --elev-pop: 0 10px 30px rgb(39 36 45 / 0.18);
+  --elev-cta: 0 1px 2px rgb(39 36 45 / 0.1), 0 10px 22px -12px rgb(39 36 45 / 0.45);
+  --elev-acc: 0 8px 18px rgb(249 126 29 / 0.35);
+  --scrim: rgb(26 24 30 / 0.55);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #1a1a1a;
+  --surface: #262626;
+  --surface-2: #303030;
+  --chip: #303030;
+  --soft: #303030;
+  --track: #3a3a3a;
+  --inkbox: #111111;
+
+  --ink: #ffffff;
+  --muted: #bdbdbd;
+  --teal-ink: #f97e1d;
+
+  --line: #3a3a3a;
+  --edge: #858585;
+
+  --acc: #f97e1d;
+  --acc-ink: #1a1a1a;
+  --pill: #f4f1ec;
+  --pill-ink: #1a1a1a;
+  --pill-acc: #1a1a1a;
+  --hl: #f97e1d;
+  --hl-soft: #4a3220;
+  --red: #ff7a7a;
+
+  --err: #ff8a8a;
+  --err-bg: #3a1a1c;
+  --focus: #f97e1d;
+
+  /* TODO: cocokkan dengan prototipe. Palet baru tidak menimpa motif kertas di
+     mode gelap (prototipe masih memakai #0B302E dari palet teal lama), jadi
+     nilai di bawah diturunkan dari --surface palet baru. */
+  --paper: #262626;
+  --paper-rule: rgb(255 255 255 / 0.07);
+  --paper-margin: rgb(255 122 122 / 0.4);
+  --paper-hole: rgb(0 0 0 / 0.35);
+
+  --elev-soft: 0 0 0 1px rgb(255 255 255 / 0.06);
+  --elev-nav: 0 0 0 1px rgb(255 255 255 / 0.09), 0 10px 30px rgb(0 0 0 / 0.4);
+  --elev-sheet: 0 -12px 32px rgb(0 0 0 / 0.45);
+  --elev-pop: 0 0 0 1px rgb(255 255 255 / 0.09), 0 10px 30px rgb(0 0 0 / 0.4);
+  --elev-cta: none;
+  --elev-acc: 0 8px 18px rgb(249 126 29 / 0.25);
+  --scrim: rgb(0 0 0 / 0.6);
+}
+
+:root {
+  /* Tipografi: prototipe memakai Poppins untuk semuanya. Dua token tetap
+     dipisah supaya font judul bisa diganti tanpa menyentuh komponen. */
+  --font-sans-family: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-display-family: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --tracking-display: -0.02em;
+
+  /* Lapisan */
+  --z-sticky: 10;
+  --z-nav: 30;
+  --z-overlay: 40;
+  --z-toast: 70;
+  --z-tour: 90;
+
+  /* Gerak */
+  --dur-fast: 150ms; /* tekan, hover */
+  --dur-base: 200ms; /* toggle, ikon */
+  --dur-slow: 260ms; /* sheet, elemen masuk */
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --easing-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Tata letak */
+  --content-max: 480px; /* lebar konten mobile-first */
+  --nav-height: 68px;
+  --nav-gap: 16px;
+}
+
+/*
+ * Pendaftaran ke Tailwind v4. `inline` membuat kelas merujuk var(--x) secara
+ * langsung, sehingga ikut berganti saat data-theme berubah.
+ * Jarak memakai skala bawaan Tailwind (--spacing: 4px): p-1 = 4px, p-2 = 8px.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-chip: var(--chip);
+  --color-soft: var(--soft);
+  --color-track: var(--track);
+  --color-inkbox: var(--inkbox);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-teal-ink: var(--teal-ink);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-acc: var(--acc);
+  --color-acc-ink: var(--acc-ink);
+  --color-pill: var(--pill);
+  --color-pill-ink: var(--pill-ink);
+  --color-pill-acc: var(--pill-acc);
+  --color-hl: var(--hl);
+  --color-hl-soft: var(--hl-soft);
+  --color-red: var(--red);
+  --color-err: var(--err);
+  --color-err-bg: var(--err-bg);
+  --color-focus: var(--focus);
+
+  --font-sans: var(--font-sans-family);
+  --font-display: var(--font-display-family);
+
+  --radius-field: 14px; /* input, tombol ikon */
+  --radius-tile: 18px; /* ubin kecil, sel dalam kartu */
+  --radius-card: 24px; /* kartu standar */
+  --radius-sheet: 26px; /* sheet, kartu bagian besar */
+  --radius-pill: 9999px; /* tombol, chip */
+
+  --shadow-soft: var(--elev-soft);
+  --shadow-nav: var(--elev-nav);
+  --shadow-sheet: var(--elev-sheet);
+  --shadow-pop: var(--elev-pop);
+  --shadow-cta: var(--elev-cta);
+  --shadow-acc: var(--elev-acc);
+
+  --ease-standard: var(--easing-standard);
+  --ease-emphasized: var(--easing-emphasized);
+}
+
+/* Utilitas `dark:` mengikuti data-theme, bukan media query. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
