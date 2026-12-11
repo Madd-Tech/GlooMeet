@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { ArrowRight, CalendarPlus, Moon, Plus, Search, Sun, Trash2, Video } from 'lucide-react'
+import { ArrowRight, Bell, CalendarPlus, Moon, Plus, Search, Sun, Trash2, Video } from 'lucide-react'
+import { PageHeader } from '../../components/layout'
 import {
   Avatar,
   Button,
@@ -67,6 +68,22 @@ function Showcase({ theme }: { theme: 'light' | 'dark' }) {
       <p className="m-0 text-label font-semibold tracking-wide text-muted uppercase">
         Mode {theme === 'light' ? 'terang' : 'gelap'}
       </p>
+
+      <Section title="PageHeader">
+        <div className="-mx-5 flex flex-col gap-2">
+          <PageHeader
+            title="Jadwal"
+            subtitle="Kamis, 10 Desember 2026"
+            actions={
+              <>
+                <IconButton variant="surface" label="Notifikasi" icon={<Bell aria-hidden />} />
+                <Avatar name="Alya Larasati" />
+              </>
+            }
+          />
+          <PageHeader title="Jelajah grup" back backLabel="Kembali ke Jadwal" />
+        </div>
+      </Section>
 
       <Section title="Tipografi">
         <div className="flex flex-col gap-1">

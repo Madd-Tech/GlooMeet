@@ -1,6 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
-import AuthLayout from './layouts/AuthLayout'
-import AppLayout from './layouts/AppLayout'
+import { AppLayout, FullScreenLayout } from './components/layout'
 import NotFound from './pages/NotFound'
 import Masuk from './pages/auth/Masuk'
 import Daftar from './pages/auth/Daftar'
@@ -35,47 +34,61 @@ import HubungkanGoogle from './pages/lainnya/HubungkanGoogle'
 import Moderasi from './pages/lainnya/Moderasi'
 import Tentang from './pages/lainnya/Tentang'
 
-// Kerangka route GlooMeet, mengikuti daftar layar prototipe v2.
+// Kerangka route GlooMeet, mengikuti daftar layar prototipe.
 // Tur aplikasi = overlay di Jadwal (/jadwal?tur=1), bukan halaman sendiri.
+//
+// Layout dipilih lewat route bersarang:
+// - FullScreenLayout: layar penuh tanpa bottom nav.
+// - AppLayout: semua halaman lain, dengan bottom nav 5 tab.
+// Untuk memindahkan halaman antar-layout, pindahkan route-nya ke grup lain.
 export const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/masuk" replace /> },
   {
-    element: <AuthLayout />,
+    element: <FullScreenLayout />,
     children: [
+      // Auth & onboarding
       { path: 'masuk', element: <Masuk /> },
       { path: 'daftar', element: <Daftar /> },
       { path: 'cek-email', element: <CekEmail /> },
       { path: 'lupa-password', element: <LupaPassword /> },
       { path: 'onboarding', element: <Onboarding /> },
+      // Percakapan
+      { path: 'grup/:grupId/chat', element: <ChatGrup /> },
+      { path: 'pesan/:chatId', element: <ChatPribadi /> },
+      // Belajar & sesi yang butuh fokus penuh
+      { path: 'belajar/pelajaran/:pelajaranId', element: <Pelajaran /> },
+      { path: 'belajar/pelajaran/:pelajaranId/selesai', element: <SelesaiPelajaran /> },
+      { path: 'sesi/:sesiId/berlangsung', element: <SesiBerlangsung /> },
+      { path: '*', element: <NotFound /> },
     ],
   },
   {
     element: <AppLayout />,
     children: [
+      // 5 tab utama
       { path: 'jadwal', element: <Jadwal /> },
+      { path: 'pesan', element: <Pesan /> },
+      { path: 'glooai', element: <GlooAI /> },
+      { path: 'belajar', element: <Belajar /> },
+      { path: 'profil', element: <Profil /> },
+      // Grup
       { path: 'grup', element: <JelajahGrup /> },
-      { path: 'grup/:grupId', element: <DetailGrup /> },
       { path: 'grup/baru', element: <BuatGrup /> },
-      { path: 'grup/:grupId/chat', element: <ChatGrup /> },
+      { path: 'grup/:grupId', element: <DetailGrup /> },
       { path: 'grup/:grupId/utas/:utasId', element: <UtasGrup /> },
       { path: 'grup/:grupId/pengaturan', element: <PengaturanGrup /> },
+      // Sesi
       { path: 'sesi/baru', element: <BuatSesi /> },
       { path: 'sesi/:sesiId/edit', element: <BuatSesi /> },
-      { path: 'sesi/:sesiId/berlangsung', element: <SesiBerlangsung /> },
       { path: 'sesi/:sesiId/check-in', element: <CheckInAnggota /> },
       { path: 'sesi/:sesiId/selesai', element: <SetelahSesi /> },
-      { path: 'glooai', element: <GlooAI /> },
+      // GlooAI, pesan, belajar, profil (turunan)
       { path: 'glooai/utas/:utasId', element: <GlooAI /> },
-      { path: 'pesan', element: <Pesan /> },
-      { path: 'pesan/:chatId', element: <ChatPribadi /> },
       { path: 'pesan/permintaan/:userId', element: <KirimPermintaan /> },
-      { path: 'belajar', element: <Belajar /> },
       { path: 'belajar/jalur/:jalurId', element: <Jalur /> },
-      { path: 'belajar/pelajaran/:pelajaranId', element: <Pelajaran /> },
-      { path: 'belajar/pelajaran/:pelajaranId/selesai', element: <SelesaiPelajaran /> },
-      { path: 'profil', element: <Profil /> },
       { path: 'orang/:userId', element: <ProfilOrang /> },
       { path: 'afinitas/:userId', element: <Afinitas /> },
+      // Lainnya
       { path: 'notifikasi', element: <Notifikasi /> },
       { path: 'pengaturan', element: <Pengaturan /> },
       { path: 'pengaturan/google', element: <HubungkanGoogle /> },
@@ -85,7 +98,11 @@ export const router = createBrowserRouter([
   },
   // Halaman pratinjau komponen, hanya saat development (dibuang dari build produksi).
   ...(import.meta.env.DEV
-    ? [{ path: 'dev/ui', lazy: () => import('./pages/dev/UiPreview').then((m) => ({ Component: m.default })) }]
+    ? [
+        {
+          path: 'dev/ui',
+          lazy: () => import('./pages/dev/UiPreview').then((m) => ({ Component: m.default })),
+        },
+      ]
     : []),
-  { path: '*', element: <NotFound /> },
 ])

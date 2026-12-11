@@ -1,4 +1,7 @@
 /* Gaya sementara untuk komponen Placeholder. Hapus saat semua halaman punya UI asli. */
+.ph {
+  padding: 24px 20px;
+}
 .ph h1 {
   margin: 4px 0 8px;
   font-size: 26px;
