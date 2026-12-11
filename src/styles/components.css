@@ -1,0 +1,54 @@
+/*
+ * Gaya yang tidak praktis ditulis sebagai kelas Tailwind (motif latar
+ * berlapis). Hanya dipakai oleh komponen di src/components/ui.
+ */
+
+@layer components {
+  /* Kartu tiket: motif kertas bergaris dengan lubang di kiri dan garis margin. */
+  .gm-ticket {
+    --t-paper: var(--paper);
+    --t-rule: var(--paper-rule);
+    --t-margin: var(--paper-margin);
+    --t-hole: var(--paper-hole);
+    /* Warna "potongan" lubang. Ganti bila kartu diletakkan di atas --surface. */
+    --t-cut: var(--bg);
+    position: relative;
+    border-radius: 10px 18px 18px 10px;
+    padding: 14px 16px 14px 58px;
+    color: var(--ink);
+    background-color: var(--t-paper);
+    background-image:
+      radial-gradient(circle at 21px 50%, var(--t-cut) 0 6.5px, var(--t-hole) 7px, transparent 8px),
+      linear-gradient(90deg, transparent 43px, var(--t-margin) 43px, var(--t-margin) 45px, transparent 45px),
+      repeating-linear-gradient(180deg, transparent 0 27px, var(--t-rule) 27px 28px);
+    background-size:
+      100% 76px,
+      100% 100%,
+      100% 28px;
+    background-position:
+      0 -10px,
+      0 0,
+      0 10px;
+    background-repeat: repeat-y, no-repeat, repeat;
+    box-shadow: var(--elev-soft);
+  }
+
+  .gm-ticket[data-tone='strong'] {
+    --t-paper: var(--pill);
+    --t-rule: var(--paper-strong-rule);
+    --t-margin: var(--paper-strong-margin);
+    --t-hole: var(--paper-strong-hole);
+    color: var(--pill-ink);
+    box-shadow: var(--elev-ticket);
+  }
+
+  /* Garis putus-putus di dalam kartu. Di tiket tegas mengikuti warna teks. */
+  .gm-dash {
+    border: 0;
+    border-top: 1.5px dashed var(--line);
+    margin: 0;
+  }
+  .gm-ticket[data-tone='strong'] .gm-dash {
+    border-top-color: color-mix(in srgb, currentColor 50%, transparent);
+  }
+}

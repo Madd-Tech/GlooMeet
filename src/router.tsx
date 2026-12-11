@@ -83,5 +83,9 @@ export const router = createBrowserRouter([
       { path: 'tentang', element: <Tentang /> },
     ],
   },
+  // Halaman pratinjau komponen, hanya saat development (dibuang dari build produksi).
+  ...(import.meta.env.DEV
+    ? [{ path: 'dev/ui', lazy: () => import('./pages/dev/UiPreview').then((m) => ({ Component: m.default })) }]
+    : []),
   { path: '*', element: <NotFound /> },
 ])
