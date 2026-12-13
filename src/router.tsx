@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppLayout, FullScreenLayout } from './components/layout'
+import { AuthGuard, AuthProvider, HOME_PATH, type AuthRouteHandle } from './features/auth'
 import NotFound from './pages/NotFound'
 import Masuk from './pages/auth/Masuk'
 import Daftar from './pages/auth/Daftar'
@@ -34,75 +35,114 @@ import HubungkanGoogle from './pages/lainnya/HubungkanGoogle'
 import Moderasi from './pages/lainnya/Moderasi'
 import Tentang from './pages/lainnya/Tentang'
 
+const limited = { allowLimitedMode: true } satisfies AuthRouteHandle
+
 // Kerangka route GlooMeet, mengikuti daftar layar prototipe.
 // Tur aplikasi = overlay di Jadwal (/jadwal?tur=1), bukan halaman sendiri.
+//
+// Root route = AuthProvider (butuh konteks router untuk logout).
 //
 // Layout dipilih lewat route bersarang:
 // - FullScreenLayout: layar penuh tanpa bottom nav.
 // - AppLayout: semua halaman lain, dengan bottom nav 5 tab.
 // Untuk memindahkan halaman antar-layout, pindahkan route-nya ke grup lain.
+//
+// Akses dipilih lewat AuthGuard (lihat resolveGuard di features/auth/authLogic.ts):
+// - guest: hanya belum login (Masuk, Daftar)
+// - verifyEmail: hanya belum verifikasi (Cek Email)
+// - onboarding: hanya belum onboarding (Onboarding)
+// - app: butuh status ready. Route dengan `handle: limited` juga terbuka untuk
+//   akun yang belum verifikasi (mode terbatas, hanya baca).
+// Lupa password dan 404 terbuka untuk semua.
 export const router = createBrowserRouter([
-  { path: '/', element: <Navigate to="/masuk" replace /> },
   {
-    element: <FullScreenLayout />,
+    element: <AuthProvider />,
     children: [
-      // Auth & onboarding
-      { path: 'masuk', element: <Masuk /> },
-      { path: 'daftar', element: <Daftar /> },
-      { path: 'cek-email', element: <CekEmail /> },
-      { path: 'lupa-password', element: <LupaPassword /> },
-      { path: 'onboarding', element: <Onboarding /> },
-      // Percakapan
-      { path: 'grup/:grupId/chat', element: <ChatGrup /> },
-      { path: 'pesan/:chatId', element: <ChatPribadi /> },
-      // Belajar & sesi yang butuh fokus penuh
-      { path: 'belajar/pelajaran/:pelajaranId', element: <Pelajaran /> },
-      { path: 'belajar/pelajaran/:pelajaranId/selesai', element: <SelesaiPelajaran /> },
-      { path: 'sesi/:sesiId/berlangsung', element: <SesiBerlangsung /> },
-      { path: '*', element: <NotFound /> },
+      { index: true, element: <Navigate to={HOME_PATH} replace /> },
+      {
+        element: <FullScreenLayout />,
+        children: [
+          // Auth & onboarding
+          {
+            element: <AuthGuard kind="guest" />,
+            children: [
+              { path: 'masuk', element: <Masuk /> },
+              { path: 'daftar', element: <Daftar /> },
+            ],
+          },
+          {
+            element: <AuthGuard kind="verifyEmail" />,
+            children: [{ path: 'cek-email', element: <CekEmail /> }],
+          },
+          {
+            element: <AuthGuard kind="onboarding" />,
+            children: [{ path: 'onboarding', element: <Onboarding /> }],
+          },
+          { path: 'lupa-password', element: <LupaPassword /> },
+          {
+            element: <AuthGuard kind="app" />,
+            children: [
+              // Percakapan
+              { path: 'grup/:grupId/chat', element: <ChatGrup /> },
+              { path: 'pesan/:chatId', element: <ChatPribadi /> },
+              // Belajar & sesi yang butuh fokus penuh
+              { path: 'belajar/pelajaran/:pelajaranId', element: <Pelajaran /> },
+              { path: 'belajar/pelajaran/:pelajaranId/selesai', element: <SelesaiPelajaran /> },
+              { path: 'sesi/:sesiId/berlangsung', element: <SesiBerlangsung /> },
+            ],
+          },
+          { path: '*', element: <NotFound /> },
+        ],
+      },
+      {
+        // Guard di luar AppLayout supaya bottom nav tidak tampil saat memuat/dialihkan.
+        element: <AuthGuard kind="app" />,
+        children: [
+          {
+            element: <AppLayout />,
+            children: [
+              // 5 tab utama
+              { path: 'jadwal', element: <Jadwal /> },
+              { path: 'pesan', element: <Pesan /> },
+              { path: 'glooai', element: <GlooAI /> },
+              { path: 'belajar', element: <Belajar /> },
+              { path: 'profil', element: <Profil /> },
+              // Grup (Jelajah dan Detail juga terbuka di mode terbatas)
+              { path: 'grup', element: <JelajahGrup />, handle: limited },
+              { path: 'grup/baru', element: <BuatGrup /> },
+              { path: 'grup/:grupId', element: <DetailGrup />, handle: limited },
+              { path: 'grup/:grupId/utas/:utasId', element: <UtasGrup /> },
+              { path: 'grup/:grupId/pengaturan', element: <PengaturanGrup /> },
+              // Sesi
+              { path: 'sesi/baru', element: <BuatSesi /> },
+              { path: 'sesi/:sesiId/edit', element: <BuatSesi /> },
+              { path: 'sesi/:sesiId/check-in', element: <CheckInAnggota /> },
+              { path: 'sesi/:sesiId/selesai', element: <SetelahSesi /> },
+              // GlooAI, pesan, belajar, profil (turunan)
+              { path: 'glooai/utas/:utasId', element: <GlooAI /> },
+              { path: 'pesan/permintaan/:userId', element: <KirimPermintaan /> },
+              { path: 'belajar/jalur/:jalurId', element: <Jalur /> },
+              { path: 'orang/:userId', element: <ProfilOrang /> },
+              { path: 'afinitas/:userId', element: <Afinitas /> },
+              // Lainnya
+              { path: 'notifikasi', element: <Notifikasi /> },
+              { path: 'pengaturan', element: <Pengaturan /> },
+              { path: 'pengaturan/google', element: <HubungkanGoogle /> },
+              { path: 'moderasi', element: <Moderasi /> },
+              { path: 'tentang', element: <Tentang /> },
+            ],
+          },
+        ],
+      },
+      // Halaman pratinjau komponen, hanya saat development (dibuang dari build produksi).
+      ...(import.meta.env.DEV
+        ? [
+            {
+              path: 'dev/ui',
+              lazy: () => import('./pages/dev/UiPreview').then((m) => ({ Component: m.default })),
+            },
+          ]
+        : []),
     ],
   },
-  {
-    element: <AppLayout />,
-    children: [
-      // 5 tab utama
-      { path: 'jadwal', element: <Jadwal /> },
-      { path: 'pesan', element: <Pesan /> },
-      { path: 'glooai', element: <GlooAI /> },
-      { path: 'belajar', element: <Belajar /> },
-      { path: 'profil', element: <Profil /> },
-      // Grup
-      { path: 'grup', element: <JelajahGrup /> },
-      { path: 'grup/baru', element: <BuatGrup /> },
-      { path: 'grup/:grupId', element: <DetailGrup /> },
-      { path: 'grup/:grupId/utas/:utasId', element: <UtasGrup /> },
-      { path: 'grup/:grupId/pengaturan', element: <PengaturanGrup /> },
-      // Sesi
-      { path: 'sesi/baru', element: <BuatSesi /> },
-      { path: 'sesi/:sesiId/edit', element: <BuatSesi /> },
-      { path: 'sesi/:sesiId/check-in', element: <CheckInAnggota /> },
-      { path: 'sesi/:sesiId/selesai', element: <SetelahSesi /> },
-      // GlooAI, pesan, belajar, profil (turunan)
-      { path: 'glooai/utas/:utasId', element: <GlooAI /> },
-      { path: 'pesan/permintaan/:userId', element: <KirimPermintaan /> },
-      { path: 'belajar/jalur/:jalurId', element: <Jalur /> },
-      { path: 'orang/:userId', element: <ProfilOrang /> },
-      { path: 'afinitas/:userId', element: <Afinitas /> },
-      // Lainnya
-      { path: 'notifikasi', element: <Notifikasi /> },
-      { path: 'pengaturan', element: <Pengaturan /> },
-      { path: 'pengaturan/google', element: <HubungkanGoogle /> },
-      { path: 'moderasi', element: <Moderasi /> },
-      { path: 'tentang', element: <Tentang /> },
-    ],
-  },
-  // Halaman pratinjau komponen, hanya saat development (dibuang dari build produksi).
-  ...(import.meta.env.DEV
-    ? [
-        {
-          path: 'dev/ui',
-          lazy: () => import('./pages/dev/UiPreview').then((m) => ({ Component: m.default })),
-        },
-      ]
-    : []),
 ])
