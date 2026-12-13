@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   CardDivider,
+  Checkbox,
   Chip,
   IconButton,
   Input,
@@ -253,6 +254,12 @@ function Showcase({ theme }: { theme: 'light' | 'dark' }) {
           placeholder="Ceritakan apa yang dipelajari dan kapan biasanya sesi."
           hint="Maksimal 300 karakter."
         />
+        <Checkbox label="Ingatkan aku 15 menit sebelum sesi" defaultChecked />
+        <Checkbox
+          label="Aku setuju dengan Syarat & Kebijakan Privasi"
+          error="Centang dulu untuk melanjutkan."
+        />
+        <Checkbox label="Nonaktif" disabled />
       </Section>
 
       <Section title="Sheet">
