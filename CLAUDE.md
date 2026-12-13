@@ -24,7 +24,7 @@ npm run check      # typecheck + lint + test + build; wajib lolos sebelum membuk
 ```
 src/
   components/
-    ui/          Komponen dasar: Button, IconButton, Card, Sheet, Chip, Avatar, Input, Textarea   [bersama]
+    ui/          Komponen dasar: Button, IconButton, Card, Sheet, Chip, Avatar, Input, Textarea, Checkbox [bersama]
     layout/      AppLayout, FullScreenLayout, BottomNav, PageHeader, navItems                    [bersama]
     <domain>/    Komponen khusus satu fitur, mis. components/chat/MessageBubble.tsx
   features/

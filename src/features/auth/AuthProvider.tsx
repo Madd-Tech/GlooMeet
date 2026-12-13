@@ -5,7 +5,7 @@ import { onSnapshot, type Unsubscribe } from 'firebase/firestore'
 import { auth } from '../../lib/firebase'
 import { userDoc } from '../../lib/firestore/paths'
 import type { UserProfile } from '../../types'
-import { AuthContext, type AuthContextValue } from './AuthContext'
+import { AuthContext, type AuthContextValue, type LogoutOptions } from './AuthContext'
 import { AUTH_PATHS, deriveAuthStatus } from './authLogic'
 import { MockBadge } from './MockBadge'
 import { getMockUser, isMockAuth } from './mockUsers'
@@ -79,21 +79,25 @@ function FirebaseAuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     const current = auth.currentUser
-    if (!current) return
+    if (!current) return false
     const wasVerified = current.emailVerified
     await current.reload()
     // Token baru supaya klaim email_verified di security rules ikut berubah.
     await current.getIdToken(true)
     setEmailVerified(current.emailVerified)
     if (current.emailVerified && !wasVerified) setEpoch((e) => e + 1)
+    return current.emailVerified
   }, [])
 
-  const logout = useCallback(async () => {
-    profileUnsub.current?.()
-    profileUnsub.current = null
-    await signOut(auth)
-    navigate(AUTH_PATHS.masuk, { replace: true })
-  }, [navigate])
+  const logout = useCallback(
+    async ({ to = AUTH_PATHS.masuk }: LogoutOptions = {}) => {
+      profileUnsub.current?.()
+      profileUnsub.current = null
+      await signOut(auth)
+      navigate(to, { replace: true })
+    },
+    [navigate],
+  )
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -115,10 +119,13 @@ function MockAuthProvider({ children }: { children: ReactNode }) {
   const [mock] = useState(() => getMockUser())
   const [signedIn, setSignedIn] = useState(true)
 
-  const logout = useCallback(async () => {
-    setSignedIn(false)
-    navigate(AUTH_PATHS.masuk, { replace: true })
-  }, [navigate])
+  const logout = useCallback(
+    async ({ to = AUTH_PATHS.masuk }: LogoutOptions = {}) => {
+      setSignedIn(false)
+      navigate(to, { replace: true })
+    },
+    [navigate],
+  )
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -126,7 +133,7 @@ function MockAuthProvider({ children }: { children: ReactNode }) {
       profile: signedIn ? mock.profile : null,
       status: signedIn ? 'ready' : 'signedOut',
       loading: false,
-      refreshUser: async () => {},
+      refreshUser: async () => true,
       logout,
     }),
     [mock, signedIn, logout],

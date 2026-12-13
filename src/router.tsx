@@ -34,6 +34,8 @@ import Pengaturan from './pages/lainnya/Pengaturan'
 import HubungkanGoogle from './pages/lainnya/HubungkanGoogle'
 import Moderasi from './pages/lainnya/Moderasi'
 import Tentang from './pages/lainnya/Tentang'
+import Syarat from './pages/lainnya/Syarat'
+import Privasi from './pages/lainnya/Privasi'
 
 const limited = { allowLimitedMode: true } satisfies AuthRouteHandle
 
@@ -53,7 +55,7 @@ const limited = { allowLimitedMode: true } satisfies AuthRouteHandle
 // - onboarding: hanya belum onboarding (Onboarding)
 // - app: butuh status ready. Route dengan `handle: limited` juga terbuka untuk
 //   akun yang belum verifikasi (mode terbatas, hanya baca).
-// Lupa password dan 404 terbuka untuk semua.
+// Lupa password, Syarat, Privasi, dan 404 terbuka untuk semua.
 export const router = createBrowserRouter([
   {
     element: <AuthProvider />,
@@ -79,6 +81,9 @@ export const router = createBrowserRouter([
             children: [{ path: 'onboarding', element: <Onboarding /> }],
           },
           { path: 'lupa-password', element: <LupaPassword /> },
+          // Dokumen legal, dibuka dari Daftar
+          { path: 'syarat', element: <Syarat /> },
+          { path: 'privasi', element: <Privasi /> },
           {
             element: <AuthGuard kind="app" />,
             children: [

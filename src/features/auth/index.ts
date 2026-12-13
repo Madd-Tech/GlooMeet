@@ -2,7 +2,7 @@ export { AuthProvider } from './AuthProvider'
 export { AuthGuard } from './AuthGuard'
 export { LoadingScreen } from './LoadingScreen'
 export { useAuth, useIsLimitedMode } from './useAuth'
-export type { AuthContextValue } from './AuthContext'
+export type { AuthContextValue, LogoutOptions } from './AuthContext'
 export {
   AUTH_PATHS,
   HOME_PATH,
