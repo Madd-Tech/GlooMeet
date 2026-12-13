@@ -21,8 +21,10 @@ import { AuthContext, type AuthContextValue } from './AuthContext'
  * - `profile` mengikuti Firestore secara real-time (`onSnapshot`).
  * - `profile.accountMode` ditulis server dan bisa belum ada sesaat setelah daftar;
  *   pakai helper di `lib/accountRules.ts`, jangan membandingkan string sendiri.
- * - `refreshUser()` dipakai tombol "Sudah verifikasi" di Cek Email.
- * - `logout()` melepas listener, keluar, lalu mengarahkan ke `/masuk`.
+ * - `refreshUser()` dipakai tombol "Sudah verifikasi" di Cek Email; hasilnya true bila
+ *   email sudah terverifikasi.
+ * - `logout()` melepas listener, keluar, lalu mengarahkan ke `/masuk`
+ *   (atau ke `logout({ to: '/daftar' })`).
  * - Di mode dummy (`VITE_USE_MOCK_AUTH=true`) status langsung `'ready'` dengan user contoh.
  *
  * @throws Error bila dipakai di luar `AuthProvider`.
