@@ -1,0 +1,129 @@
+import { collection, doc } from 'firebase/firestore'
+import { db } from '../firebase'
+import { converter } from './converter'
+import type {
+  Affinity,
+  AgentRun,
+  Attendance,
+  Chat,
+  ChatRequest,
+  Group,
+  GroupJoinRequest,
+  GroupMember,
+  Lesson,
+  LearningPath,
+  LearningUnit,
+  LessonProgress,
+  Message,
+  Notification,
+  Report,
+  Session,
+  UserProfile,
+  UserStats,
+} from '../../types'
+
+/** Nama koleksi Firestore. Satu-satunya tempat string ini ditulis. */
+export const COLLECTIONS = {
+  users: 'users',
+  notifications: 'notifications', // sub: users/{uid}/notifications
+  lessonProgress: 'lessonProgress', // sub: users/{uid}/lessonProgress
+  groups: 'groups',
+  members: 'members', // sub: groups/{groupId}/members
+  joinRequests: 'joinRequests', // sub: groups/{groupId}/joinRequests
+  messages: 'messages', // sub: groups/{groupId}/messages, chats/{chatId}/messages
+  chats: 'chats',
+  chatRequests: 'chatRequests',
+  sessions: 'sessions',
+  attendance: 'attendance', // sub: sessions/{sessionId}/attendance
+  userStats: 'userStats',
+  affinities: 'affinities',
+  agentRuns: 'agentRuns',
+  reports: 'reports',
+  learningPaths: 'learningPaths',
+  learningUnits: 'learningUnits',
+  lessons: 'lessons',
+} as const
+
+const C = COLLECTIONS
+
+/** Id pasangan yang tidak bergantung urutan: uid diurutkan lalu digabung '_'. */
+function pairId(uidA: string, uidB: string): string {
+  if (uidA === uidB) throw new Error('pairId butuh dua uid yang berbeda')
+  return [uidA, uidB].sort().join('_')
+}
+
+/** Id dokumen afinitas: affinityId(a, b) === affinityId(b, a). */
+export const affinityId = pairId
+
+/** Id dokumen chat pribadi antara dua orang: chatId(a, b) === chatId(b, a). */
+export const chatId = pairId
+
+// Users
+export const usersCol = () => collection(db, C.users).withConverter(converter<UserProfile>())
+export const userDoc = (uid: string) =>
+  doc(db, C.users, uid).withConverter(converter<UserProfile>())
+export const userNotifications = (uid: string) =>
+  collection(db, C.users, uid, C.notifications).withConverter(converter<Notification>())
+export const userNotification = (uid: string, notificationId: string) =>
+  doc(db, C.users, uid, C.notifications, notificationId).withConverter(converter<Notification>())
+export const userStatsDoc = (uid: string) =>
+  doc(db, C.userStats, uid).withConverter(converter<UserStats>())
+
+// Groups
+export const groupsCol = () => collection(db, C.groups).withConverter(converter<Group>())
+export const groupDoc = (groupId: string) =>
+  doc(db, C.groups, groupId).withConverter(converter<Group>())
+export const groupMembers = (groupId: string) =>
+  collection(db, C.groups, groupId, C.members).withConverter(converter<GroupMember>())
+export const groupMember = (groupId: string, uid: string) =>
+  doc(db, C.groups, groupId, C.members, uid).withConverter(converter<GroupMember>())
+export const groupJoinRequests = (groupId: string) =>
+  collection(db, C.groups, groupId, C.joinRequests).withConverter(converter<GroupJoinRequest>())
+export const groupJoinRequest = (groupId: string, uid: string) =>
+  doc(db, C.groups, groupId, C.joinRequests, uid).withConverter(converter<GroupJoinRequest>())
+export const groupMessages = (groupId: string) =>
+  collection(db, C.groups, groupId, C.messages).withConverter(converter<Message>())
+export const groupMessage = (groupId: string, messageId: string) =>
+  doc(db, C.groups, groupId, C.messages, messageId).withConverter(converter<Message>())
+
+// Chats
+export const chatsCol = () => collection(db, C.chats).withConverter(converter<Chat>())
+export const chatDoc = (id: string) => doc(db, C.chats, id).withConverter(converter<Chat>())
+export const chatMessages = (id: string) =>
+  collection(db, C.chats, id, C.messages).withConverter(converter<Message>())
+export const chatMessage = (id: string, messageId: string) =>
+  doc(db, C.chats, id, C.messages, messageId).withConverter(converter<Message>())
+export const chatRequestsCol = () =>
+  collection(db, C.chatRequests).withConverter(converter<ChatRequest>())
+export const chatRequestDoc = (requestId: string) =>
+  doc(db, C.chatRequests, requestId).withConverter(converter<ChatRequest>())
+
+// Sessions
+export const sessionsCol = () => collection(db, C.sessions).withConverter(converter<Session>())
+export const sessionDoc = (sessionId: string) =>
+  doc(db, C.sessions, sessionId).withConverter(converter<Session>())
+export const sessionAttendanceCol = (sessionId: string) =>
+  collection(db, C.sessions, sessionId, C.attendance).withConverter(converter<Attendance>())
+export const sessionAttendance = (sessionId: string, uid: string) =>
+  doc(db, C.sessions, sessionId, C.attendance, uid).withConverter(converter<Attendance>())
+
+// Stats & afinitas
+export const affinityDoc = (uidA: string, uidB: string) =>
+  doc(db, C.affinities, affinityId(uidA, uidB)).withConverter(converter<Affinity>())
+
+// GlooAI & moderasi
+export const agentRunDoc = (runId: string) =>
+  doc(db, C.agentRuns, runId).withConverter(converter<AgentRun>())
+export const reportsCol = () => collection(db, C.reports).withConverter(converter<Report>())
+
+// Belajar
+export const learningPathsCol = () =>
+  collection(db, C.learningPaths).withConverter(converter<LearningPath>())
+export const learningPathDoc = (pathId: string) =>
+  doc(db, C.learningPaths, pathId).withConverter(converter<LearningPath>())
+export const learningUnitDoc = (unitId: string) =>
+  doc(db, C.learningUnits, unitId).withConverter(converter<LearningUnit>())
+export const lessonDoc = (lessonId: string) =>
+  doc(db, C.lessons, lessonId).withConverter(converter<Lesson>())
+export const lessonProgressDoc = (uid: string, lessonId: string) =>
+  doc(db, C.users, uid, C.lessonProgress, lessonId).withConverter(converter<LessonProgress>())
