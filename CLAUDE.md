@@ -14,8 +14,9 @@ React 19 + Vite + TypeScript, Tailwind CSS v4 (`@tailwindcss/vite`, tanpa `tailw
 npm run dev        # server dev, http://localhost:5173 (pratinjau komponen: /dev/ui)
 npm run typecheck  # tsc -b
 npm run lint       # eslint
+npm run test       # vitest run (unit test fungsi murni, file *.test.ts di sebelah kodenya)
 npm run build      # tsc -b && vite build
-npm run check      # ketiganya; wajib lolos sebelum membuka PR
+npm run check      # typecheck + lint + test + build; wajib lolos sebelum membuka PR
 ```
 
 ## Struktur folder
@@ -26,8 +27,11 @@ src/
     ui/          Komponen dasar: Button, IconButton, Card, Sheet, Chip, Avatar, Input, Textarea   [bersama]
     layout/      AppLayout, FullScreenLayout, BottomNav, PageHeader, navItems                    [bersama]
     <domain>/    Komponen khusus satu fitur, mis. components/chat/MessageBubble.tsx
+  features/
+    auth/        AuthProvider, useAuth, useIsLimitedMode, AuthGuard, userService, mode dummy (impor dari index)
   hooks/         Hook bersama (useTheme)
   lib/
+    accountRules.ts  Aturan akun pelajar/dewasa: usia, mode akun, siapa boleh DM/sesi 1:1/terlihat
     cn.ts        Gabung className (clsx + tailwind-merge)
     date.ts      Format tanggal WIB: formatTanggal, formatJam, formatRentangSesi, formatRelatif, formatDurasi, toDate, dayKey
     firebase.ts  app, auth, db
@@ -64,6 +68,7 @@ src/
 ## Routing & layout
 
 - `router.tsx` punya dua grup bersarang: **FullScreenLayout** (tanpa bottom nav: auth, onboarding, chat grup, chat pribadi, pelajaran, sesi berlangsung, 404) dan **AppLayout** (dengan bottom nav). Memindahkan halaman antar-layout = memindahkan route-nya ke grup lain, bukan if-else per path.
+- Akses route diatur `AuthGuard` (layout route, `src/features/auth`): `guest` (Masuk/Daftar), `verifyEmail`, `onboarding`, `app`. Route yang boleh dibuka akun belum verifikasi diberi `handle: { allowLimitedMode: true }`; di halamannya pakai `useIsLimitedMode()` untuk menyembunyikan aksi tulis. Status user selalu dari `useAuth()`, jangan memanggil Firebase Auth langsung di halaman.
 - Tab utama (urutan prototipe): Jadwal `/jadwal` · Pesan `/pesan` · GlooAI `/glooai` · Belajar `/belajar` · Profil `/profil`. Definisi di `components/layout/navItems.ts`.
 - Setiap halaman memakai `PageHeader` (`back` untuk halaman turunan, `actions` untuk tombol kanan).
 - Path URL dalam Bahasa Indonesia (`/grup/:grupId/pengaturan`), mengikuti router yang ada.
