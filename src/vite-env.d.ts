@@ -10,6 +10,7 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_MEASUREMENT_ID?: string
   /** 'true' = mode dummy auth (hanya saat dev). Lihat src/features/auth/mockUsers.ts. */
   readonly VITE_USE_MOCK_AUTH?: string
+  readonly VITE_USE_MOCK_DATA?: string
   /** User contoh untuk mode dummy: 'adult' (default) atau 'student'. */
   readonly VITE_MOCK_USER?: string
   /** Status mode dummy: 'ready' (default), 'needsOnboarding', 'unverified', atau 'signedOut'. */
