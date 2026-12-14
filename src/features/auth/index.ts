@@ -16,6 +16,8 @@ export {
   getUserProfile,
   createUserProfile,
   updateUserProfile,
+  ProfileExistsError,
+  type ConsentChoices,
   type NewUserProfile,
   type UserProfileUpdate,
 } from './userService'
