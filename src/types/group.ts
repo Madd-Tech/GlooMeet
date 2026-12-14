@@ -85,9 +85,16 @@ export interface GroupCreateQuota {
 
 export type JoinRequestStatus = 'pending' | 'approved' | 'rejected'
 
-/** Dokumen `groups/{groupId}/joinRequests/{uid}`. */
+/**
+ * Dokumen `groups/{groupId}/joinRequests/{uid}`.
+ * `displayName`, `photoURL`, dan `accountMode` disalin dari profil pemohon, supaya admin
+ * bisa menilai permintaan dan menulis dokumen anggota tanpa membaca koleksi `users`.
+ */
 export interface GroupJoinRequest {
   uid: string
+  displayName: string
+  photoURL?: string
+  accountMode: AccountMode
   /** Pesan singkat opsional dari pemohon. */
   message?: string
   status: JoinRequestStatus
