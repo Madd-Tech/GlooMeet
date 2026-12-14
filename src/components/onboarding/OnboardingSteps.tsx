@@ -96,6 +96,7 @@ export function StepProfile({ answers, errors, update }: StepProps) {
         </span>
         <div
           role="group"
+          data-field="educationLevel"
           aria-labelledby={levelLabelId}
           aria-describedby={errors.educationLevel ? levelErrorId : undefined}
           className="flex flex-wrap gap-2"
@@ -138,7 +139,7 @@ export function StepParent({ answers, errors, update }: StepProps) {
           <ShieldCheck aria-hidden className="size-5 text-acc" />
           Mode akun pelajar
         </h2>
-        <ul className="m-0 flex flex-col gap-1.5 pl-5 text-small">
+        <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-small">
           {STUDENT_RULES.map((rule) => (
             <li key={rule}>{rule}</li>
           ))}
@@ -207,7 +208,7 @@ export function StepInterests({
           onChange={(e) => setQuery(e.target.value)}
         />
         {matches.length > 0 ? (
-          <div role="group" aria-label="Daftar minat" className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Daftar minat" data-field="interests" className="flex flex-wrap gap-2">
             {matches.map((tag) => {
               const on = picked.includes(tag)
               return (

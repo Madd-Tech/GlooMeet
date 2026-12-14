@@ -42,8 +42,20 @@ export default function Onboarding() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (isLast) void ob.finish()
-    else ob.next()
+    if (isLast) {
+      void ob.finish()
+      return
+    }
+    const form = event.currentTarget
+    const fields = Object.keys(ob.next())
+    if (fields.length === 0) return
+    // Fokus ke isian pertama yang salah setelah error dirender.
+    requestAnimationFrame(() => {
+      const target = form.querySelector<HTMLElement>(
+        fields.map((f) => `[name="${f}"], [data-field="${f}"] button:not(:disabled)`).join(', '),
+      )
+      target?.focus()
+    })
   }
 
   return (
