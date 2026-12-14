@@ -62,12 +62,21 @@ export default function Onboarding() {
     <>
       <OnboardingHeader step={step} total={TOTAL_STEPS} onBack={step > 1 ? ob.back : undefined} />
       <form noValidate onSubmit={submit} className="flex flex-1 flex-col">
-        <div className="flex flex-1 flex-col gap-5 px-4 pt-5 pb-6">
-          <div className="flex flex-col gap-1.5">
-            <h1 ref={headingRef} tabIndex={-1} className="m-0 text-h2 font-medium leading-snug">
+        {/* key: setiap langkah dipasang ulang, jadi transisi masuk (muncul + naik sedikit)
+            berjalan lagi. Transisi mati sendiri saat prefers-reduced-motion. */}
+        <div
+          key={viewKey}
+          className="flex flex-1 flex-col gap-5 px-6 pt-5 pb-6 transition-[opacity,translate] duration-(--dur-slow) ease-emphasized starting:translate-y-1.5 starting:opacity-0"
+        >
+          <div className="flex flex-col gap-2">
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="m-0 font-display text-h1 font-medium tracking-display text-balance text-ink"
+            >
               {title}
             </h1>
-            <p className="m-0 text-body text-muted">{subtitle}</p>
+            <p className="m-0 text-body text-pretty text-muted">{subtitle}</p>
           </div>
 
           {step === 1 && <StepConsents {...stepProps} />}
@@ -77,7 +86,7 @@ export default function Onboarding() {
           {step === 4 && <StepGuidelines />}
         </div>
 
-        <footer className="sticky bottom-0 flex flex-col gap-2 border-t border-line bg-bg px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)]">
+        <footer className="sticky bottom-0 flex flex-col gap-2 border-t border-line bg-bg px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)]">
           <FormMessage tone="error">{isLast ? ob.saveError : null}</FormMessage>
           <Button type="submit" size="lg" fullWidth loading={isLast && ob.saving}>
             {isLast ? (ob.saveError ? 'Coba lagi' : 'Saya setuju') : 'Lanjut'}
