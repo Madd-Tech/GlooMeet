@@ -21,28 +21,6 @@ npm run check      # typecheck + lint + test + build; wajib lolos sebelum membuk
 
 ## Struktur folder
 
-```
-src/
-  components/
-    ui/          Komponen dasar: Button, IconButton, Card, Sheet, Chip, Avatar, Input, Textarea, Checkbox [bersama]
-    layout/      AppLayout, FullScreenLayout, BottomNav, PageHeader, navItems                    [bersama]
-    <domain>/    Komponen khusus satu fitur, mis. components/chat/MessageBubble.tsx
-  features/
-    auth/        AuthProvider, useAuth, useIsLimitedMode, AuthGuard, userService, mode dummy (impor dari index)
-  hooks/         Hook bersama (useTheme)
-  lib/
-    accountRules.ts  Aturan akun pelajar/dewasa: usia, mode akun, siapa boleh DM/sesi 1:1/terlihat
-    cn.ts        Gabung className (clsx + tailwind-merge)
-    date.ts      Format tanggal WIB: formatTanggal, formatJam, formatRentangSesi, formatRelatif, formatDurasi, toDate, dayKey
-    firebase.ts  app, auth, db
-    firestore/   paths.ts (nama koleksi + pembuat ref bertipe), converter.ts
-  pages/<area>/  Satu file per layar (nama file Bahasa Indonesia sesuai prototipe)
-  pages/dev/     Halaman khusus development
-  styles/        tokens.css, components.css, kerangka.css (sementara)                           [bersama]
-  types/         Tipe data per domain + index.ts                                                 [bersama]
-  router.tsx
-```
-
 **[bersama]** = `src/components/ui`, `src/components/layout`, `src/styles`, `src/types` hanya diubah lewat kesepakatan berdua. Kalau batchmu butuh perubahan di sana, buat commit terpisah dengan judul `shared:` dan sebutkan di deskripsi PR. Jangan menambal di halaman sendiri.
 
 ## Aturan UI
@@ -50,8 +28,7 @@ src/
 - **Pakai token, jangan hex.** Warna, radius, bayangan, dan teks hanya lewat kelas token: `bg-surface`, `text-ink`, `text-muted`, `border-line`, `bg-pill text-pill-ink`, `bg-acc text-acc-ink`, `rounded-card`, `shadow-soft`, `text-body`, dst. Daftar lengkap ada di `src/styles/tokens.css` dan bisa dilihat di `/dev/ui`. Warna bawaan Tailwind (`bg-red-500` dll.) sengaja dimatikan.
 - **Pakai komponen dari `src/components/ui`.** Jangan membuat tombol, kartu, input, chip, avatar, atau dialog sendiri. Impor dari `components/ui` (index). Butuh varian baru → usulkan perubahan bersama.
 - Oranye `--acc` untuk aksen, ikon, dan isian; **bukan untuk teks** di atas latar terang (kontras kurang). Oranye juga penanda GlooAI.
-- Skala teks: `text-micro` 11, `text-caption` 12,5, `text-label` 13, `text-small` 14, `text-body` 15, `text-lead` 16, `text-title` 17, `text-h2` 20, `text-h1` 26, `text-display` 32. Font: Poppins (`font-sans`, `font-display`).
-- Jarak memakai skala Tailwind 4px (`p-1` = 4px, `gap-2` = 8px). Padding horizontal halaman standar `px-4` (16px).
+- Font: Poppins (`font-sans`, `font-display`). Padding horizontal halaman standar `px-4`.
 - Lapisan: `z-(--z-nav)`, `z-(--z-overlay)`, `z-(--z-toast)`. Durasi: `duration-(--dur-fast|base|slow)`, easing `ease-standard` / `ease-emphasized`.
 - Gabungkan className dengan `cn()`; `className` dari luar menang atas default komponen.
 - Ikon: `lucide-react`, selalu `aria-hidden` bila ada teks/label di dekatnya.
