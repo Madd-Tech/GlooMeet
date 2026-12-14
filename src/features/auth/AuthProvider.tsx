@@ -6,7 +6,7 @@ import { auth } from '../../lib/firebase'
 import { userDoc } from '../../lib/firestore/paths'
 import type { UserProfile } from '../../types'
 import { AuthContext, type AuthContextValue, type LogoutOptions } from './AuthContext'
-import { AUTH_PATHS, deriveAuthStatus } from './authLogic'
+import { AUTH_PATHS, deriveAuthStatus, type AuthStatus } from './authLogic'
 import { MockBadge } from './MockBadge'
 import { getMockUser, isMockAuth, mockStatus } from './mockUsers'
 
@@ -117,7 +117,9 @@ function FirebaseAuthProvider({ children }: { children: ReactNode }) {
 function MockAuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [mock] = useState(() => getMockUser())
-  const [signedIn, setSignedIn] = useState(true)
+  // VITE_MOCK_STATUS memilih keadaan awal mode dummy (lihat mockStatus di mockUsers.ts).
+  const [initial] = useState(() => mockStatus())
+  const [signedIn, setSignedIn] = useState(initial !== 'signedOut')
 
   const logout = useCallback(
     async ({ to = AUTH_PATHS.masuk }: LogoutOptions = {}) => {
@@ -127,20 +129,27 @@ function MockAuthProvider({ children }: { children: ReactNode }) {
     [navigate],
   )
 
-  // VITE_MOCK_STATUS=needsOnboarding: user contoh tanpa profil, untuk mencoba layar Onboarding.
-  const onboarding = mockStatus() === 'needsOnboarding'
-
-  const value = useMemo<AuthContextValue>(
-    () => ({
-      firebaseUser: signedIn ? mock.firebaseUser : null,
-      profile: signedIn && !onboarding ? mock.profile : null,
-      status: !signedIn ? 'signedOut' : onboarding ? 'needsOnboarding' : 'ready',
+  const value = useMemo<AuthContextValue>(() => {
+    const status: AuthStatus = !signedIn
+      ? 'signedOut'
+      : initial === 'needsOnboarding' || initial === 'unverified'
+        ? initial
+        : 'ready'
+    const firebaseUser =
+      signedIn && initial === 'unverified'
+        ? ({ ...mock.firebaseUser, emailVerified: false } as typeof mock.firebaseUser)
+        : signedIn
+          ? mock.firebaseUser
+          : null
+    return {
+      firebaseUser,
+      profile: status === 'ready' ? mock.profile : null,
+      status,
       loading: false,
       refreshUser: async () => true,
       logout,
-    }),
-    [mock, signedIn, onboarding, logout],
-  )
+    }
+  }, [mock, signedIn, initial, logout])
 
   return (
     <AuthContext.Provider value={value}>

@@ -12,7 +12,7 @@ interface ImportMetaEnv {
   readonly VITE_USE_MOCK_AUTH?: string
   /** User contoh untuk mode dummy: 'adult' (default) atau 'student'. */
   readonly VITE_MOCK_USER?: string
-  /** Status mode dummy: 'ready' (default) atau 'needsOnboarding'. */
+  /** Status mode dummy: 'ready' (default), 'needsOnboarding', 'unverified', atau 'signedOut'. */
   readonly VITE_MOCK_STATUS?: string
 }
 
