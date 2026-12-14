@@ -90,3 +90,5 @@ if (canRemoveMember(role, target.role)) { /* tampilkan tombol */ }
 - [ ] Sesuaikan CLAUDE.md soal `memberCount` setelah disepakati.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
