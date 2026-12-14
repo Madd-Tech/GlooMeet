@@ -13,14 +13,165 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(me())).data.tipeAkun == 'pelajar';
     }
 
+    // ===== users (Batch 1) =====================================================
+    // Batch 1 hanya mengubah blok match /users/{uid} dan fungsi berawalan "user".
+    // Tipe dokumen: src/types/user.ts (UserProfile). Profil dibuat di akhir Onboarding.
+
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function userHasProfile(uid) { return exists(userPath(uid)); }
+    function userData(uid) { return get(userPath(uid)).data; }
+
+    // Pakai ini untuk mengecek akun pelajar (field accountMode di UserProfile).
+    // TODO(B): isPelajar() di atas membaca field tipeAkun == 'pelajar' yang tidak ada di
+    // UserProfile, jadi selalu false. Ganti pemakaiannya dengan userIsStudent(me()).
+    function userIsStudent(uid) {
+      return userHasProfile(uid) && userData(uid).accountMode == 'student';
+    }
+
+    function userEmailVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // Tanggal 'YYYY-MM-DD' ditambah `years` tahun, sebagai timestamp tengah malam.
+    // Lahir 29 Februari: di tahun bukan kabisat ulang tahunnya 1 Maret (sama dengan
+    // ageFromBirthDate di src/lib/accountRules.ts).
+    function userBirthdayAt(birthDate, years) {
+      let parts = birthDate.split('-');
+      let y = int(parts[0]) + years;
+      let m = int(parts[1]);
+      let d = int(parts[2]);
+      let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+      return m == 2 && d == 29 && !leap ? timestamp.date(y, 3, 1) : timestamp.date(y, m, d);
+    }
+
+    // Mode akun dari tanggal lahir menurut tanggal WIB (UTC+7): 'rejected' di bawah 16.
+    function userModeFor(birthDate) {
+      let today = request.time + duration.value(7, 'h');
+      return today >= userBirthdayAt(birthDate, 18) ? 'adult'
+        : today >= userBirthdayAt(birthDate, 16) ? 'student'
+        : 'rejected';
+    }
+
+    function userValidDisplayName(v) {
+      return v is string && v.trim().size() >= 2 && v.size() <= 40;
+    }
+    function userValidEducation(v) {
+      return v in ['sma_smk', 'university', 'general'];
+    }
+    function userValidInterests(v) {
+      return v is list && v.size() >= 1 && v.size() <= 5;
+    }
+    function userValidOptionalText(d, key, max) {
+      return !(key in d) || (d[key] is string && d[key].size() <= max);
+    }
+    function userValidPrivacy(p) {
+      return p is map
+        && p.keys().hasOnly(['discoverable', 'visibleStats'])
+        && p.discoverable is bool
+        && p.visibleStats is list && p.visibleStats.size() <= 4;
+    }
+    function userConsentKeys() {
+      return ['terms', 'privacy', 'interests', 'activity', 'aiProcessing',
+              'notifications', 'calendarAccess', 'analytics'];
+    }
+    // Syarat layanan dan kebijakan privasi wajib tetap disetujui.
+    function userValidConsents(c) {
+      return c is map && c.keys().hasOnly(userConsentKeys())
+        && c.terms.granted == true && c.privacy.granted == true;
+    }
+    function userValidConsentsCreate(c) {
+      return userValidConsents(c)
+        && c.terms.updatedAt == request.time && c.privacy.updatedAt == request.time;
+    }
+
+    // Akun pelajar wajib email orang tua/wali (berbeda dari email akun) dan status 'pending'.
+    // Akun dewasa tidak membawa data orang tua.
+    function userValidParent(d) {
+      return d.accountMode == 'student'
+        ? d.parentEmail is string
+          && d.parentEmail.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+          && d.parentEmail.lower() != request.auth.token.get('email', '').lower()
+          && d.parentConsentStatus == 'pending'
+        : !('parentEmail' in d) && !('parentConsentStatus' in d);
+    }
+
+    function userCreateKeys() {
+      return ['uid', 'displayName', 'photoURL', 'birthDate', 'educationLevel', 'institution',
+              'interests', 'accountMode', 'emailVerified', 'onboardingCompleted', 'consents',
+              'parentEmail', 'parentConsentStatus', 'privacy', 'googleConnected', 'createdAt'];
+    }
+    function userRequiredKeys() {
+      return ['uid', 'displayName', 'birthDate', 'educationLevel', 'interests', 'accountMode',
+              'emailVerified', 'onboardingCompleted', 'consents', 'privacy', 'googleConnected',
+              'createdAt'];
+    }
+
+    function userValidCreate(uid, d) {
+      return d.keys().hasOnly(userCreateKeys())
+        && d.keys().hasAll(userRequiredKeys())
+        && d.uid == uid
+        && userValidDisplayName(d.displayName)
+        && d.birthDate is string && d.birthDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.accountMode in ['adult', 'student']
+        && d.accountMode == userModeFor(d.birthDate)
+        && userValidEducation(d.educationLevel)
+        && userValidInterests(d.interests)
+        && userValidOptionalText(d, 'institution', 100)
+        && userValidOptionalText(d, 'photoURL', 2048)
+        && d.emailVerified == true
+        && d.onboardingCompleted == true
+        && d.googleConnected == false
+        && d.createdAt == request.time
+        && userValidPrivacy(d.privacy)
+        && userValidConsentsCreate(d.consents)
+        && userValidParent(d);
+    }
+
+    // Field yang boleh diubah pemilik. Semua field lain terkunci, termasuk birthDate,
+    // accountMode, parentConsentStatus, parentEmail, emailVerified, onboardingCompleted,
+    // createdAt, uid, dan field server (embedding, statistik).
+    function userEditableKeys() {
+      return ['displayName', 'photoURL', 'interests', 'institution', 'privacy', 'consents',
+              'educationLevel', 'googleConnected'];
+    }
+
+    function userValidUpdate(d) {
+      return userValidDisplayName(d.displayName)
+        && userValidInterests(d.interests)
+        && userValidEducation(d.educationLevel)
+        && userValidPrivacy(d.privacy)
+        && userValidConsents(d.consents)
+        && userValidOptionalText(d, 'institution', 100)
+        && userValidOptionalText(d, 'photoURL', 2048)
+        && d.googleConnected is bool;
+    }
+
+    // Membaca profil orang lain: pembaca sudah login, email terverifikasi, dan punya profil.
+    // Profil dewasa terbaca semua akun; profil pelajar hanya terbaca sesama pelajar.
+    // Query list ke users harus memfilter accountMode supaya lolos aturan ini.
+    // TODO(B): izinkan akun dewasa membaca profil pelajar yang satu grup. Rules tidak bisa
+    // mencari grup bersama tanpa id grup; perlu struktur yang disepakati, mis. daftar
+    // groupIds di profil yang ditulis server, atau koleksi profil publik terpisah.
+    // TODO(B): dokumen users memuat birthDate, parentEmail, dan consents. Rules tidak bisa
+    // menyembunyikan sebagian field, jadi profil untuk orang lain sebaiknya dipisah ke
+    // koleksi publik.
+    function userCanReadOther(target) {
+      return userEmailVerified()
+        && userHasProfile(me())
+        && (target.accountMode == 'adult' || userData(me()).accountMode == 'student');
+    }
+
     match /users/{uid} {
-      allow read: if signedIn();
-      allow create: if me() == uid;
-      allow update: if me() == uid
-        && !request.resource.data.diff(resource.data)
-             .affectedKeys().hasAny(['embedding','statistik','tipeAkun']);
+      allow read: if signedIn() && (me() == uid || userCanReadOther(resource.data));
+      allow create: if signedIn() && me() == uid
+        && userEmailVerified()
+        && userValidCreate(uid, request.resource.data);
+      allow update: if signedIn() && me() == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(userEditableKeys())
+        && userValidUpdate(request.resource.data);
       allow delete: if false;
     }
+    // ===== akhir users (Batch 1) ================================================
 
     match /groups/{g} {
       allow read: if signedIn() && (resource.data.publik || isMember(g));
