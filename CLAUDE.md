@@ -15,6 +15,7 @@ npm run dev        # server dev, http://localhost:5173 (pratinjau komponen: /dev
 npm run typecheck  # tsc -b
 npm run lint       # eslint
 npm run test       # vitest run (unit test fungsi murni, file *.test.ts di sebelah kodenya)
+npm run test:rules # test firestore.rules di Firestore Emulator (butuh Java; tidak termasuk check)
 npm run build      # tsc -b && vite build
 npm run check      # typecheck + lint + test + build; wajib lolos sebelum membuka PR
 ```
@@ -57,6 +58,7 @@ npm run check      # typecheck + lint + test + build; wajib lolos sebelum membuk
 - Id pasangan: `affinityId(a, b)` dan `chatId(a, b)` selalu mengurutkan uid.
 - Field bertanda "ditulis server" di JSDoc tipe (mis. `accountMode`, `memberCount`, `isValid`, statistik, afinitas) **tidak boleh** ditulis dari klien.
 - Waktu kejadian (check-in, pesan) memakai `serverTimestamp()`, bukan jam perangkat.
+- Security rules ada di `firestore.rules` (blok users milik Batch 1, blok grup/chat milik B); test di `tests/rules/`. Deploy hanya setelah review berdua.
 - Rahasia di `.env.local` (lihat `.env.example`); jangan commit `.env*`. Security rules dan konfigurasi Vercel tidak diubah tanpa kesepakatan.
 
 ## Penamaan
