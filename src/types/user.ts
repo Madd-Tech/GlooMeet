@@ -5,8 +5,25 @@ export type AccountMode = 'adult' | 'student'
 
 export type EducationLevel = 'sma_smk' | 'university' | 'general'
 
-/** Jenis data yang butuh persetujuan eksplisit dari pengguna. */
-export type ConsentType = 'terms' | 'privacy' | 'aiProcessing' | 'calendarAccess' | 'analytics'
+/**
+ * Jenis data yang butuh persetujuan eksplisit dari pengguna.
+ * - terms, privacy: wajib ("Data akun" di onboarding).
+ * - interests: minat dan jenjang untuk saran grup dan teman belajar.
+ * - activity: riwayat sesi untuk dashboard dan afinitas.
+ * - aiProcessing: GlooAI membaca pesan grup saat dipanggil.
+ * - notifications: pengingat sesi dan pesan baru.
+ * - calendarAccess: ditanyakan saat menghubungkan Google.
+ * - analytics: belum dipakai.
+ */
+export type ConsentType =
+  | 'terms'
+  | 'privacy'
+  | 'interests'
+  | 'activity'
+  | 'aiProcessing'
+  | 'notifications'
+  | 'calendarAccess'
+  | 'analytics'
 
 export interface ConsentRecord {
   granted: boolean
@@ -39,7 +56,10 @@ export interface UserProfile {
   institution?: string
   /** Tag minat, maksimal 5. */
   interests: string[]
-  /** Diturunkan dari birthDate. Hanya boleh ditulis server, bukan klien. */
+  /**
+   * Diturunkan dari birthDate. Klien hanya menulisnya sekali saat membuat profil
+   * (security rules wajib memeriksa cocok dengan birthDate); setelah itu hanya server.
+   */
   accountMode: AccountMode
   /** Cermin dari Firebase Auth, disalin saat login. */
   emailVerified: boolean
@@ -47,7 +67,10 @@ export interface UserProfile {
   consents: Partial<Record<ConsentType, ConsentRecord>>
   /** Wajib untuk akun pelajar. */
   parentEmail?: string
-  /** Hanya untuk akun pelajar. Ditulis server setelah orang tua merespons. */
+  /**
+   * Hanya untuk akun pelajar. Klien menulis 'pending' saat membuat profil;
+   * perubahan berikutnya hanya oleh server setelah orang tua merespons.
+   */
   parentConsentStatus?: ParentConsentStatus
   privacy: PrivacySettings
   googleConnected: boolean
