@@ -14,6 +14,8 @@ interface ImportMetaEnv {
   readonly VITE_MOCK_USER?: string
   /** Status mode dummy: 'ready' (default), 'needsOnboarding', 'unverified', atau 'signedOut'. */
   readonly VITE_MOCK_STATUS?: string
+  /** 'true' = data grup & chat dari penyimpanan in-memory (hanya saat dev). Lihat src/features/groups/mockData.ts. */
+  readonly VITE_USE_MOCK_DATA?: string
 }
 
 interface ImportMeta {

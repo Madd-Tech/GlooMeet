@@ -16,6 +16,12 @@ interface MessageBase {
   createdAt: Timestamp
   replyToId?: string
   audience: MessageAudience
+  /** Diisi saat pesan dihapus admin/moderator/pengirim (soft delete). Isi pesan disembunyikan di UI. */
+  deletedAt?: Timestamp
+  /** uid yang menghapus. */
+  deletedBy?: string
+  /** true = disematkan di atas chat. Diubah admin/pemilik. */
+  pinned?: boolean
 }
 
 export interface TextMessage extends MessageBase {
