@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { deleteCurrentUser } from '../auth/authActions'
-import { readRedirectFrom } from '../auth/authLogic'
+import { HOME_PATH, readRedirectFrom } from '../auth/authLogic'
 import { isMockAuth } from '../auth/mockUsers'
 import { useAuth } from '../auth/useAuth'
 import { createUserProfile, ProfileExistsError } from '../auth/userService'
@@ -17,6 +17,7 @@ import {
   saveErrorMessage,
   type OnboardingAnswers,
   type OnboardingErrors,
+  type OnboardingState,
 } from './onboardingState'
 
 /** Tujuan pertama setelah onboarding (Jadwal + tur aplikasi), bila tidak ada tujuan asal. */
@@ -34,10 +35,13 @@ export function useOnboarding() {
   const uid = firebaseUser?.uid ?? ''
   const email = firebaseUser?.email ?? null
 
-  const [state, setState] = useState(() =>
-    sanitizeState(loadOnboarding(uid) ?? initialOnboardingState(), email, Date.now()),
-  )
-  const [errors, setErrors] = useState<OnboardingErrors>({})
+  // Langkah dan error disimpan bersama supaya setiap pembaruan memakai nilai terbaru
+  // (klik beruntun sebelum render ulang tidak saling menimpa).
+  const [view, setView] = useState<{ state: OnboardingState; errors: OnboardingErrors }>(() => ({
+    state: sanitizeState(loadOnboarding(uid) ?? initialOnboardingState(), email, Date.now()),
+    errors: {},
+  }))
+  const { state, errors } = view
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [leaving, setLeaving] = useState(false)
@@ -46,28 +50,36 @@ export function useOnboarding() {
     if (uid) saveOnboarding(uid, state)
   }, [uid, state])
 
+  function updateWith(makePatch: (answers: OnboardingAnswers) => Partial<OnboardingAnswers>) {
+    setView((v) => {
+      const answers = { ...v.state.answers, ...makePatch(v.state.answers) }
+      return {
+        state: { ...v.state, answers },
+        errors: revalidateShownErrors(v.errors, answers, email, Date.now()),
+      }
+    })
+  }
+
   function update(patch: Partial<OnboardingAnswers>) {
-    const answers = { ...state.answers, ...patch }
-    setState({ ...state, answers })
-    setErrors(revalidateShownErrors(errors, answers, email, Date.now()))
+    updateWith(() => patch)
   }
 
   function toggleInterest(tag: string) {
-    const picked = state.answers.interests
-    if (picked.includes(tag)) update({ interests: picked.filter((t) => t !== tag) })
-    else if (picked.length < MAX_INTERESTS) update({ interests: [...picked, tag] })
+    updateWith(({ interests }) => {
+      if (interests.includes(tag)) return { interests: interests.filter((t) => t !== tag) }
+      return interests.length < MAX_INTERESTS ? { interests: [...interests, tag] } : {}
+    })
   }
 
-  function next() {
+  /** Tombol "Lanjut". Mengembalikan error (kosong bila pindah langkah). */
+  function next(): OnboardingErrors {
     const result = goNext(state, email, Date.now())
-    setState(result.state)
-    setErrors(result.errors)
-    return Object.keys(result.errors).length === 0
+    setView(result)
+    return result.errors
   }
 
   function back() {
-    setState(goBack(state, Date.now()))
-    setErrors({})
+    setView((v) => ({ state: goBack(v.state, Date.now()), errors: {} }))
     setSaveError(null)
   }
 
@@ -79,9 +91,11 @@ export function useOnboarding() {
     try {
       const profile = buildNewProfile(state.answers, { emailVerified: firebaseUser.emailVerified }, Date.now())
       // Guard Onboarding memakai state.from saat status menjadi 'ready'.
+      // Beranda polos (mis. dari redirect '/') diganti Jadwal + tur untuk user baru.
+      const from = readRedirectFrom(location.state)
       navigate(location.pathname, {
         replace: true,
-        state: { from: readRedirectFrom(location.state) ?? FIRST_RUN_PATH },
+        state: { from: from && from !== HOME_PATH ? from : FIRST_RUN_PATH },
       })
       if (isMockAuth) {
         // Mode dummy tidak punya login Firebase sungguhan: jangan menulis ke Firestore.
