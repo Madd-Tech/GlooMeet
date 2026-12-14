@@ -1,4 +1,4 @@
-/** Interprestasikan jam tanpa zona sebagai WIB di semua perangkat. */
+/** Interpretasikan jam tanpa zona sebagai WIB di semua perangkat. */
 export function parseClock(value: string | null) {
   if (!value || !/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/.test(value)) return
   const time = Date.parse(value + '+07:00')
