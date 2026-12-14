@@ -45,6 +45,7 @@ export default function LupaPassword() {
     const masked = maskEmail(form.values.email)
     return (
       <AuthScreen
+        panel="reset"
         back="/masuk"
         backLabel="Kembali ke Masuk"
         visual={<MailTicket label="Link reset password" email={masked} tilt="right" />}
@@ -91,6 +92,7 @@ export default function LupaPassword() {
 
   return (
     <AuthScreen
+      panel="reset"
       back="/masuk"
       backLabel="Kembali ke Masuk"
       visual={

@@ -3,8 +3,10 @@ import { ChevronLeft } from 'lucide-react'
 import { useNavigate, type To } from 'react-router-dom'
 import { ThemeToggle } from '../layout'
 import { IconButton, Logo } from '../ui'
+import { AuthFrame, type AuthPanel } from './AuthFrame'
 
 interface AuthScreenProps {
+  panel: AuthPanel
   title: ReactNode
   /** Kalimat pembuka di bawah judul. */
   intro?: ReactNode
@@ -27,6 +29,7 @@ interface AuthScreenProps {
  * menempel ke dasar layar.
  */
 export function AuthScreen({
+  panel,
   title,
   intro,
   back,
@@ -44,29 +47,31 @@ export function AuthScreen({
   }
 
   return (
-    <div className="flex flex-1 flex-col px-6 pt-4 pb-6">
-      <header className="flex min-h-11 shrink-0 items-center justify-between gap-2">
-        {back === undefined ? (
-          <Logo />
-        ) : back === true ? (
-          <IconButton label={backLabel} icon={<ChevronLeft aria-hidden />} onClick={goBack} className="-ml-3" />
-        ) : (
-          <IconButton label={backLabel} icon={<ChevronLeft aria-hidden />} to={back} className="-ml-3" />
-        )}
-        <ThemeToggle className="-mr-3" />
-      </header>
+    <AuthFrame panel={panel}>
+      <div className="flex flex-1 flex-col px-6 pt-4 pb-6">
+        <header className="flex min-h-11 shrink-0 items-center justify-between gap-2">
+          {back === undefined ? (
+            <Logo className="lg:invisible" />
+          ) : back === true ? (
+            <IconButton label={backLabel} icon={<ChevronLeft aria-hidden />} onClick={goBack} className="-ml-3" />
+          ) : (
+            <IconButton label={backLabel} icon={<ChevronLeft aria-hidden />} to={back} className="-ml-3" />
+          )}
+          <ThemeToggle className="-mr-3" />
+        </header>
 
-      {visual && <div className="mt-3">{visual}</div>}
+        {visual && <div className="mt-3 lg:hidden">{visual}</div>}
 
-      <h1 className="mt-6 mb-0 font-display text-h1 font-medium tracking-display text-balance text-ink">
-        {title}
-      </h1>
-      {intro && <p className="mt-2.5 mb-0 text-body text-pretty text-muted">{intro}</p>}
+        <h1 className="mt-6 mb-0 font-display text-h1 font-medium tracking-display text-balance text-ink">
+          {title}
+        </h1>
+        {intro && <p className="mt-2.5 mb-0 text-body text-pretty text-muted">{intro}</p>}
 
-      {children && <div className="mt-6 flex flex-col gap-4">{children}</div>}
+        {children && <div className="mt-6 flex flex-col gap-4">{children}</div>}
 
-      {footer && <div className="mt-auto flex flex-col gap-2.5 pt-6">{footer}</div>}
-    </div>
+        {footer && <div className="mt-auto flex flex-col gap-2.5 pt-6">{footer}</div>}
+      </div>
+    </AuthFrame>
   )
 }
 

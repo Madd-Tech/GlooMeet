@@ -49,6 +49,7 @@ export default function Daftar() {
 
   return (
     <AuthScreen
+      panel="daftar"
       title="Buat akun"
       intro="Untuk pelajar, mahasiswa, dan siapa saja yang berusia 16 tahun ke atas."
       back
