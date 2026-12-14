@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { Eye } from 'lucide-react'
-import { AuthScreen } from '../../components/auth/AuthScreen'
+import { ChevronRight } from 'lucide-react'
+import { AuthFooterLink, AuthScreen } from '../../components/auth/AuthScreen'
+import { formatCountdown } from '../../components/auth/authDisplay'
 import { FormMessage } from '../../components/auth/FormMessage'
-import { Button, Card } from '../../components/ui'
+import { MailTicket } from '../../components/auth/MailTicket'
+import { Button } from '../../components/ui'
 import { useAuth } from '../../features/auth'
 import { resendVerification } from '../../features/auth/authActions'
 import { authErrorMessage } from '../../features/auth/authErrors'
@@ -50,67 +52,67 @@ export default function CekEmail() {
       setNotice('Link verifikasi baru sudah kami kirim.')
     })
 
+  const masked = maskEmail(firebaseUser?.email)
+
   return (
     <AuthScreen
+      // Prototipe memakai tombol kembali, tapi user belum verifikasi tidak punya halaman
+      // sebelumnya (Masuk/Daftar langsung mengalihkan ke sini). Logo dipakai sebagai gantinya.
+      visual={<MailTicket label="Link verifikasi" email={masked} note="Dari GlooMeet" />}
       title="Cek email kamu"
       intro={
         <>
-          Kami kirim link verifikasi ke{' '}
-          <strong className="font-semibold text-ink">{maskEmail(firebaseUser?.email)}</strong>.
-          Buka emailnya, klik linknya, lalu kembali ke sini.
+          Kami kirim link verifikasi ke <strong className="font-semibold text-ink">{masked}</strong>.
+          Buka link itu untuk mengaktifkan akunmu. Tidak ada di kotak masuk? Cek folder Spam.
         </>
       }
       footer={
-        <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={busy !== null}
-            onClick={() => run('logout', () => logout({ to: '/daftar' }))}
-          >
-            Ganti email
+        <>
+          <FormMessage tone="success">{notice}</FormMessage>
+          <FormMessage tone="error">{error}</FormMessage>
+          <Button size="lg" fullWidth loading={busy === 'check'} disabled={busy !== null} onClick={checkVerified}>
+            Sudah verifikasi
           </Button>
           <Button
-            variant="ghost"
-            size="sm"
-            disabled={busy !== null}
-            onClick={() => run('logout', () => logout())}
+            variant="secondary"
+            size="lg"
+            fullWidth
+            className="num"
+            loading={busy === 'resend'}
+            disabled={busy !== null || cooldown.active}
+            onClick={resend}
           >
-            Keluar
+            {cooldown.active ? `Kirim ulang dalam ${formatCountdown(cooldown.remaining)}` : 'Kirim ulang'}
           </Button>
-        </div>
-      }
-    >
-      <div className="flex flex-col gap-3">
-        <FormMessage tone="success">{notice}</FormMessage>
-        <FormMessage tone="error">{error}</FormMessage>
-        <Button size="lg" fullWidth loading={busy === 'check'} disabled={busy !== null} onClick={checkVerified}>
-          Sudah verifikasi
-        </Button>
-        <Button
-          variant="secondary"
-          size="lg"
-          fullWidth
-          loading={busy === 'resend'}
-          disabled={busy !== null || cooldown.active}
-          onClick={resend}
-        >
-          {cooldown.active ? `Kirim ulang (${cooldown.remaining} dtk)` : 'Kirim ulang'}
-        </Button>
-      </div>
+          <AuthFooterLink>
+            Salah email?
+            <Button
+              variant="link"
+              size="sm"
+              disabled={busy !== null}
+              onClick={() => run('logout', () => logout({ to: '/daftar' }))}
+            >
+              Ganti email
+            </Button>
+            <span aria-hidden>·</span>
+            <Button variant="link" size="sm" disabled={busy !== null} onClick={() => run('logout', () => logout())}>
+              Keluar
+            </Button>
+          </AuthFooterLink>
 
-      <Card className="flex flex-col gap-3">
-        <div className="flex items-start gap-3">
-          <Eye aria-hidden className="mt-0.5 size-5 shrink-0 text-acc" />
-          <p className="m-0 text-small text-ink">
-            Selama emailmu belum terverifikasi, kamu hanya bisa melihat grup publik. Gabung grup,
-            chat, dan sesi terbuka setelah verifikasi.
-          </p>
-        </div>
-        <Button to="/grup" variant="secondary" fullWidth>
-          Lihat grup publik dulu
-        </Button>
-      </Card>
-    </AuthScreen>
+          <div className="mt-1.5 flex items-center gap-3 border-t-[1.5px] border-dashed border-line pt-3.5">
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-small font-medium text-ink">Mau lihat-lihat dulu?</span>
+              <span className="text-caption text-muted">
+                Mode terbatas: lihat grup publik tanpa gabung atau chat.
+              </span>
+            </span>
+            <Button to="/grup" variant="secondary" size="sm" rightIcon={<ChevronRight aria-hidden />}>
+              Lihat grup
+            </Button>
+          </div>
+        </>
+      }
+    />
   )
 }
