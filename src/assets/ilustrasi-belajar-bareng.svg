@@ -1,0 +1,103 @@
+<!-- Ilustrasi layar Masuk, dari prototipe GlooMeet. Warna tetap (aset gambar), sama di mode terang dan gelap seperti prototipe. -->
+<svg viewBox="0 0 520 440" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="au-a"><rect x="8" y="22" width="140" height="106" rx="18"/></clipPath>
+    <clipPath id="au-b"><rect x="352" y="16" width="152" height="112" rx="18"/></clipPath>
+    <clipPath id="au-c"><rect x="358" y="236" width="150" height="110" rx="18"/></clipPath>
+  </defs>
+  <g opacity="0.5" stroke="#27242D" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="2 9">
+    <path d="M150 112C200 96 214 150 252 142"/>
+    <path d="M352 80C318 92 322 126 300 132"/>
+    <path d="M352 286C318 282 310 252 292 246"/>
+    <path d="M206 300C214 266 236 262 250 250"/>
+  </g>
+
+  <rect x="150" y="76" width="204" height="158" rx="22" fill="#FFFFFF"/>
+  <rect x="166" y="94" width="80" height="9" rx="4.5" fill="#27242D"/>
+  <rect x="166" y="110" width="132" height="7" rx="3.5" fill="#27242D" opacity="0.22"/>
+  <g>
+    <rect x="166" y="130" width="172" height="28" rx="10" fill="#FFF1E3"/>
+    <circle cx="182" cy="144" r="8" fill="#F97E1D"/>
+    <path d="M178.5 144l3 3 5-6" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="198" y="140" width="96" height="7" rx="3.5" fill="#27242D" opacity="0.4"/>
+    <rect x="166" y="166" width="172" height="28" rx="10" fill="#F4F1EC"/>
+    <circle cx="182" cy="180" r="8" fill="none" stroke="#27242D" stroke-width="2" opacity="0.35"/>
+    <rect x="198" y="176" width="72" height="7" rx="3.5" fill="#27242D" opacity="0.28"/>
+    <rect x="166" y="202" width="172" height="20" rx="8" fill="#F4F1EC"/>
+    <rect x="178" y="208" width="54" height="7" rx="3.5" fill="#27242D" opacity="0.2"/>
+  </g>
+
+  <rect x="8" y="22" width="140" height="106" rx="18" fill="#FFFFFF"/>
+  <g clip-path="url(#au-a)">
+    <circle cx="78" cy="118" r="40" fill="#FFD9B5"/>
+    <path d="M38 128c0-24 18-40 40-40s40 16 40 40z" fill="#27242D"/>
+    <circle cx="78" cy="64" r="21" fill="#FFE1C4"/>
+    <path d="M57 62c0-14 9-23 21-23s21 9 21 23c0-6-8-9-21-9s-21 3-21 9z" fill="#F97E1D"/>
+    <circle cx="71" cy="66" r="2.4" fill="#27242D"/>
+    <circle cx="86" cy="66" r="2.4" fill="#27242D"/>
+    <path d="M73 75c3 2.6 8 2.6 11 0" stroke="#27242D" stroke-width="2.2" stroke-linecap="round"/>
+    <rect x="86" y="96" width="42" height="30" rx="5" fill="#F4F1EC" stroke="#27242D" stroke-width="2.5"/>
+  </g>
+  <rect x="8" y="22" width="140" height="106" rx="18" stroke="#27242D" stroke-width="3"/>
+
+  <rect x="352" y="16" width="152" height="112" rx="18" fill="#FFFFFF"/>
+  <g clip-path="url(#au-b)">
+    <circle cx="430" cy="116" r="42" fill="#FFF1E3"/>
+    <path d="M388 128c0-25 19-42 42-42s42 17 42 42z" fill="#F97E1D"/>
+    <circle cx="430" cy="60" r="22" fill="#FFD9B5"/>
+    <path d="M408 58c0-15 10-24 22-24s22 9 22 24c-4-10-13-13-22-13s-18 3-22 13z" fill="#27242D"/>
+    <circle cx="423" cy="62" r="2.5" fill="#27242D"/>
+    <circle cx="438" cy="62" r="2.5" fill="#27242D"/>
+    <path d="M424 71c4 3.5 10 3.5 14 0" stroke="#27242D" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M466 118c6-14 2-26-8-31" stroke="#27242D" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <rect x="352" y="16" width="152" height="112" rx="18" stroke="#27242D" stroke-width="3"/>
+
+  <rect x="358" y="236" width="150" height="110" rx="18" fill="#FFFFFF"/>
+  <g clip-path="url(#au-c)">
+    <circle cx="434" cy="336" r="40" fill="#FFD9B5"/>
+    <path d="M394 346c0-24 18-40 40-40s40 16 40 40z" fill="#27242D"/>
+    <circle cx="434" cy="282" r="21" fill="#FFE1C4"/>
+    <path d="M413 282c0-14 9-24 21-24s21 10 21 24c0 8-3 12-5 12 2-12-5-17-16-17s-16 6-16 17c-3 0-5-4-5-12z" fill="#C4511F"/>
+    <circle cx="427" cy="284" r="2.4" fill="#27242D"/>
+    <circle cx="442" cy="284" r="2.4" fill="#27242D"/>
+    <path d="M419 284h30M427 284a6 6 0 1 0 0.1 0M442 284a6 6 0 1 0 0.1 0" stroke="#27242D" stroke-width="2"/>
+    <path d="M429 293c3 2.4 8 2.4 11 0" stroke="#27242D" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <rect x="358" y="236" width="150" height="110" rx="18" stroke="#27242D" stroke-width="3"/>
+
+  <g>
+    <path d="M176 24h74a12 12 0 0 1 12 12v24a12 12 0 0 1-12 12h-52l-14 13v-13h-8a12 12 0 0 1-12-12V36a12 12 0 0 1 12-12z" fill="#27242D"/>
+    <circle cx="200" cy="48" r="4" fill="#FFFFFF"/><circle cx="214" cy="48" r="4" fill="#FFFFFF"/><circle cx="228" cy="48" r="4" fill="#FFFFFF"/>
+  </g>
+  <g>
+    <path d="M300 268h60a12 12 0 0 1 12 12v20a12 12 0 0 1-12 12h-44l-12 11v-11h-4a12 12 0 0 1-12-12v-20a12 12 0 0 1 12-12z" fill="#FFFFFF" stroke="#27242D" stroke-width="3"/>
+    <rect x="300" y="282" width="40" height="6" rx="3" fill="#27242D" opacity="0.3"/>
+    <rect x="300" y="294" width="26" height="6" rx="3" fill="#27242D" opacity="0.18"/>
+  </g>
+
+  <g>
+    <rect x="96" y="398" width="104" height="12" rx="6" fill="#27242D" opacity="0.14"/>
+    <rect x="84" y="286" width="26" height="112" rx="13" fill="#27242D"/>
+    <path d="M98 398v24M98 410h34" stroke="#27242D" stroke-width="7" stroke-linecap="round"/>
+    <path d="M110 300c0-18 12-30 28-30s28 12 28 30v34h-56z" fill="#F97E1D"/>
+    <path d="M110 334h56l10 48h-76z" fill="#27242D"/>
+    <circle cx="138" cy="258" r="22" fill="#FFD9B5"/>
+    <path d="M114 258c0-16 10-27 24-27s24 11 24 27c0 10-2 16-5 18 3-16-6-22-19-22s-21 7-19 22c-3-2-5-8-5-18z" fill="#27242D"/>
+    <circle cx="131" cy="260" r="2.6" fill="#27242D"/>
+    <circle cx="147" cy="260" r="2.6" fill="#27242D"/>
+    <path d="M133 270c3.5 3 8.5 3 12 0" stroke="#27242D" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M150 352h70l-12-42h-58z" fill="#F4F1EC" stroke="#27242D" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="138" y="352" width="94" height="9" rx="4.5" fill="#FFFFFF" stroke="#27242D" stroke-width="3"/>
+    <path d="M162 302c16 4 26 18 28 34" stroke="#F97E1D" stroke-width="15" stroke-linecap="round"/>
+    <path d="M190 338c3 6 1 10-4 12" stroke="#FFD9B5" stroke-width="13" stroke-linecap="round"/>
+  </g>
+
+  <g>
+    <path d="M436 404c-18 0-30-12-30-30h8c16 0 26 11 26 26z" fill="#4E8C5A"/>
+    <path d="M452 404c0-26 14-42 38-42v10c0 20-14 32-30 32z" fill="#6FB07C"/>
+    <path d="M444 404v-40" stroke="#27242D" stroke-width="3" stroke-linecap="round"/>
+    <path d="M418 404h52l-6 26a6 6 0 0 1-6 5h-28a6 6 0 0 1-6-5z" fill="#27242D"/>
+  </g>
+  <path d="M0 436h520" stroke="#27242D" stroke-width="3" stroke-linecap="round" opacity="0.25"/>
+</svg>

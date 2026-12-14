@@ -106,11 +106,21 @@ export function getMockUser(key: string | undefined = import.meta.env.VITE_MOCK_
   return key === 'student' ? makeStudent() : makeAdult()
 }
 
+/** Status yang bisa dipilih untuk mode dummy lewat `VITE_MOCK_STATUS`. */
+export type MockStatus = 'ready' | 'needsOnboarding' | 'unverified' | 'signedOut'
+
 /**
- * Status mode dummy: 'ready' (default) atau 'needsOnboarding' (user contoh tanpa profil,
- * untuk mencoba layar Onboarding). Pilih lewat `VITE_MOCK_STATUS`. Menyimpan profil di
- * mode ini akan gagal karena tidak ada login Firebase sungguhan.
+ * Status mode dummy, dipilih lewat `VITE_MOCK_STATUS`:
+ * - 'ready' (default): user contoh lengkap.
+ * - 'needsOnboarding': user contoh tanpa profil, untuk mencoba layar Onboarding.
+ *   Menyimpan profil di mode ini tidak menulis ke Firestore.
+ * - 'unverified': email user contoh belum terverifikasi, untuk mencoba Cek Email.
+ * - 'signedOut': mulai tanpa login, untuk mencoba Masuk, Daftar, dan Lupa Password.
+ * Tombol yang memanggil Firebase (kirim ulang, kirim link reset) tetap memanggil
+ * Firebase sungguhan, jadi di mode ini akan gagal atau perlu dicegat.
  */
-export function mockStatus(): 'ready' | 'needsOnboarding' {
-  return import.meta.env.VITE_MOCK_STATUS === 'needsOnboarding' ? 'needsOnboarding' : 'ready'
+export function mockStatus(value: string | undefined = import.meta.env.VITE_MOCK_STATUS): MockStatus {
+  return value === 'needsOnboarding' || value === 'unverified' || value === 'signedOut'
+    ? value
+    : 'ready'
 }

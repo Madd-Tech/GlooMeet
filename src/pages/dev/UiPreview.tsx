@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowRight, Bell, CalendarPlus, Moon, Plus, Search, Sun, Trash2, Video } from 'lucide-react'
-import { PageHeader } from '../../components/layout'
+import { PageHeader, ThemeToggle } from '../../components/layout'
 import {
   Avatar,
   Button,
@@ -10,6 +10,9 @@ import {
   Chip,
   IconButton,
   Input,
+  Logo,
+  RadioCard,
+  Select,
   Sheet,
   Switch,
   Textarea,
@@ -88,6 +91,14 @@ function Showcase({ theme }: { theme: 'light' | 'dark' }) {
         </div>
       </Section>
 
+      <Section title="Logo & tema">
+        <div className="flex items-center justify-between">
+          <Logo />
+          <ThemeToggle />
+        </div>
+        <Logo withName={false} />
+      </Section>
+
       <Section title="Tipografi">
         <div className="flex flex-col gap-1">
           <span className="font-display text-display font-semibold num">12 sesi</span>
@@ -118,6 +129,14 @@ function Showcase({ theme }: { theme: 'light' | 'dark' }) {
           <Button variant="ghost">Ghost</Button>
           <Button variant="danger" leftIcon={<Trash2 aria-hidden />}>
             Hapus
+          </Button>
+        </Row>
+        <Row>
+          <Button variant="link" size="sm">
+            Ganti email
+          </Button>
+          <Button variant="secondary" disabled>
+            Kirim ulang dalam 0:28
           </Button>
         </Row>
         <Row>
@@ -202,6 +221,16 @@ function Showcase({ theme }: { theme: 'light' | 'dark' }) {
             </Chip>
           ))}
         </div>
+        <div role="group" aria-label="Tag minat" className="flex flex-wrap gap-2">
+          {INTERESTS.slice(0, 3).map((t, i) => (
+            <Chip key={t} shape="tag" selected={i === 0} onSelectedChange={() => {}}>
+              {t}
+            </Chip>
+          ))}
+          <Chip shape="tag" selected={false} disabled>
+            Penuh
+          </Chip>
+        </div>
         <Row>
           {tags.map((t) => (
             <Chip key={t} onRemove={() => setTags((all) => all.filter((x) => x !== t))}>
@@ -256,6 +285,17 @@ function Showcase({ theme }: { theme: 'light' | 'dark' }) {
           placeholder="Ceritakan apa yang dipelajari dan kapan biasanya sesi."
           hint="Maksimal 300 karakter."
         />
+        <Select label="Bulan" placeholder="Pilih bulan" defaultValue="">
+          <option value="1">Januari</option>
+          <option value="2">Februari</option>
+        </Select>
+        <Select label="Tahun" placeholder="Tahun" error="Pilih tahun lahirmu." defaultValue="" />
+        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+          <legend className="mb-1.5 p-0 text-label font-medium">Jenjang sekarang</legend>
+          <RadioCard name={`jenjang-${theme}`} title="SMA/SMK" description="Atau sederajat" defaultChecked />
+          <RadioCard name={`jenjang-${theme}`} title="Kuliah" description="D3, S1, atau lebih tinggi" />
+          <RadioCard name={`jenjang-${theme}`} title="Nonaktif" disabled />
+        </fieldset>
         <Checkbox label="Ingatkan aku 15 menit sebelum sesi" defaultChecked />
         <Checkbox
           label="Aku setuju dengan Syarat & Kebijakan Privasi"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { accountModeFromAge, ageFromBirthDate } from '../../lib/accountRules'
-import { getMockUser } from './mockUsers'
+import { getMockUser, mockStatus } from './mockUsers'
 
 describe('getMockUser', () => {
   it.each(['adult', 'student'] as const)('user contoh %s konsisten dengan aturan usia', (key) => {
@@ -21,5 +21,13 @@ describe('getMockUser', () => {
   it('default ke akun dewasa', () => {
     expect(getMockUser(undefined).key).toBe('adult')
     expect(getMockUser('lainnya').key).toBe('adult')
+  })
+
+  it('VITE_MOCK_STATUS: nilai yang dikenal dipakai, selain itu ready', () => {
+    expect(mockStatus('needsOnboarding')).toBe('needsOnboarding')
+    expect(mockStatus('unverified')).toBe('unverified')
+    expect(mockStatus('signedOut')).toBe('signedOut')
+    expect(mockStatus('')).toBe('ready')
+    expect(mockStatus('lainnya')).toBe('ready')
   })
 })

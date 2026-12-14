@@ -4,9 +4,10 @@ import {
   useState,
   type InputHTMLAttributes,
   type ReactNode,
+  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
-import { CircleAlert, Eye, EyeOff } from 'lucide-react'
+import { ChevronDown, CircleAlert, Eye, EyeOff } from 'lucide-react'
 import { cn } from '../../lib/cn'
 
 interface FieldProps {
@@ -44,9 +45,11 @@ function FieldShell({
   hint,
   error,
   optional,
+  labelHidden,
   className,
   children,
 }: Omit<FieldProps, 'containerClassName'> & {
+  labelHidden?: boolean
   fieldId: string
   hintId?: string
   errorId?: string
@@ -55,7 +58,7 @@ function FieldShell({
 }) {
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={fieldId} className="text-label font-medium text-ink">
+      <label htmlFor={fieldId} className={cn('text-label font-medium text-ink', labelHidden && 'sr-only')}>
         {label}
         {optional && <span className="font-normal text-muted"> (opsional)</span>}
       </label>
@@ -159,6 +162,69 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         className={cn(fieldClass, 'min-h-24 resize-none px-3.5 py-3 leading-normal', className)}
         {...rest}
       />
+    </FieldShell>
+  )
+})
+
+export type SelectProps = FieldProps &
+  SelectHTMLAttributes<HTMLSelectElement> & {
+    /** Teks opsi kosong pertama, mis. "Bulan". */
+    placeholder?: string
+    /**
+     * Sembunyikan label secara visual (tetap terbaca pembaca layar). Hanya
+     * untuk select di dalam kelompok yang sudah punya judul terlihat, mis.
+     * tiga select "Tanggal lahir".
+     */
+    labelHidden?: boolean
+  }
+
+/** Pilihan dari daftar (select bawaan browser dengan gaya field GlooMeet). */
+export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
+  {
+    label,
+    hint,
+    error,
+    optional,
+    labelHidden,
+    containerClassName,
+    className,
+    id,
+    placeholder,
+    children,
+    ...rest
+  },
+  ref,
+) {
+  const { fieldId, hintId, errorId, describedBy } = useFieldIds(id, hint, error)
+  return (
+    <FieldShell
+      fieldId={fieldId}
+      hintId={hintId}
+      errorId={errorId}
+      label={label}
+      hint={hint}
+      error={error}
+      optional={optional}
+      labelHidden={labelHidden}
+      className={containerClassName}
+    >
+      <div className="relative flex">
+        <select
+          ref={ref}
+          id={fieldId}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className={cn(fieldClass, 'h-[50px] cursor-pointer appearance-none pr-9 pl-3.5', className)}
+          {...rest}
+        >
+          {placeholder !== undefined && <option value="">{placeholder}</option>}
+          {children}
+        </select>
+        <ChevronDown
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted"
+        />
+      </div>
     </FieldShell>
   )
 })
