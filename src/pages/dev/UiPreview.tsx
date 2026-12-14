@@ -11,6 +11,8 @@ import {
   IconButton,
   Input,
   Logo,
+  RadioCard,
+  Select,
   Sheet,
   Switch,
   Textarea,
@@ -265,6 +267,17 @@ function Showcase({ theme }: { theme: 'light' | 'dark' }) {
           placeholder="Ceritakan apa yang dipelajari dan kapan biasanya sesi."
           hint="Maksimal 300 karakter."
         />
+        <Select label="Bulan" placeholder="Pilih bulan" defaultValue="">
+          <option value="1">Januari</option>
+          <option value="2">Februari</option>
+        </Select>
+        <Select label="Tahun" placeholder="Tahun" error="Pilih tahun lahirmu." defaultValue="" />
+        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+          <legend className="mb-1.5 p-0 text-label font-medium">Jenjang sekarang</legend>
+          <RadioCard name={`jenjang-${theme}`} title="SMA/SMK" description="Atau sederajat" defaultChecked />
+          <RadioCard name={`jenjang-${theme}`} title="Kuliah" description="D3, S1, atau lebih tinggi" />
+          <RadioCard name={`jenjang-${theme}`} title="Nonaktif" disabled />
+        </fieldset>
         <Checkbox label="Ingatkan aku 15 menit sebelum sesi" defaultChecked />
         <Checkbox
           label="Aku setuju dengan Syarat & Kebijakan Privasi"
