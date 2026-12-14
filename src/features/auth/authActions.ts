@@ -1,5 +1,6 @@
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -64,4 +65,15 @@ export async function sendResetEmail(email: string): Promise<void> {
     if (authErrorCode(error) === 'auth/user-not-found') return
     throw error
   }
+}
+
+/**
+ * Hapus akun Firebase Auth yang sedang login (dipakai saat onboarding menolak usia
+ * di bawah 16). Firebase meminta login ulang bila sesi sudah lama
+ * (`auth/requires-recent-login`); pemanggil menangani error itu.
+ */
+export async function deleteCurrentUser(): Promise<void> {
+  const user = auth.currentUser
+  if (!user) return
+  await deleteUser(user)
 }
