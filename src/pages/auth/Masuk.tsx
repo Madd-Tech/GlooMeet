@@ -36,6 +36,7 @@ export default function Masuk() {
 
   return (
     <AuthScreen
+      panel="masuk"
       title="Belajar bareng, siapa pun kamu"
       intro="Masuk untuk lanjut ke grup belajar dan sesi terjadwalmu."
       visual={<img src={illustration} alt="" className="mx-auto block h-auto w-full max-w-72" />}

@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppLayout, FullScreenLayout } from './components/layout'
+import { AuthFrame } from './components/auth/AuthFrame'
 import { AuthGuard, AuthProvider, HOME_PATH, type AuthRouteHandle } from './features/auth'
 import NotFound from './pages/NotFound'
 import Masuk from './pages/auth/Masuk'
@@ -62,7 +63,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to={HOME_PATH} replace /> },
       {
-        element: <FullScreenLayout />,
+        element: <FullScreenLayout wide />,
         children: [
           // Auth & onboarding
           {
@@ -78,9 +79,14 @@ export const router = createBrowserRouter([
           },
           {
             element: <AuthGuard kind="onboarding" />,
-            children: [{ path: 'onboarding', element: <Onboarding /> }],
+            children: [{ path: 'onboarding', element: <AuthFrame panel="onboarding"><Onboarding /></AuthFrame> }],
           },
           { path: 'lupa-password', element: <LupaPassword /> },
+        ],
+      },
+      {
+        element: <FullScreenLayout />,
+        children: [
           // Dokumen legal, dibuka dari Daftar
           { path: 'syarat', element: <Syarat /> },
           { path: 'privasi', element: <Privasi /> },

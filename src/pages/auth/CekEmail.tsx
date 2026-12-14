@@ -56,6 +56,7 @@ export default function CekEmail() {
 
   return (
     <AuthScreen
+      panel="verify"
       // Prototipe memakai tombol kembali, tapi user belum verifikasi tidak punya halaman
       // sebelumnya (Masuk/Daftar langsung mengalihkan ke sini). Logo dipakai sebagai gantinya.
       visual={<MailTicket label="Link verifikasi" email={masked} note="Dari GlooMeet" />}

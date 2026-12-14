@@ -17,7 +17,7 @@ export function RejectedScreen({ leaving, onLeave, onEdit }: RejectedScreenProps
   return (
     <div className="flex flex-1 flex-col px-6 pt-4 pb-7">
       <header className="flex min-h-11 items-center justify-between">
-        <Logo />
+        <Logo className="lg:invisible" />
         <ThemeToggle className="-mr-3" />
       </header>
 

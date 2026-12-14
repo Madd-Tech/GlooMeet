@@ -86,7 +86,7 @@ export default function Onboarding() {
           {step === 4 && <StepGuidelines />}
         </div>
 
-        <footer className="sticky bottom-0 flex flex-col gap-2 border-t border-line bg-bg px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)]">
+        <footer className="sticky bottom-0 flex flex-col gap-2 border-t border-line bg-bg px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)] lg:bg-surface">
           <FormMessage tone="error">{isLast ? ob.saveError : null}</FormMessage>
           <Button type="submit" size="lg" fullWidth loading={isLast && ob.saving}>
             {isLast ? (ob.saveError ? 'Coba lagi' : 'Saya setuju') : 'Lanjut'}
