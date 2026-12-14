@@ -5,8 +5,13 @@ import { cn } from '../../lib/cn'
 /** 'student' = label "Khusus pelajar", 'ai' = label konten buatan AI. */
 export type ChipVariant = 'default' | 'student' | 'ai'
 
+/** 'pill' = bulat penuh (filter). 'tag' = sudut 14 px untuk tag minat, sesuai prototipe. */
+export type ChipShape = 'pill' | 'tag'
+
 export interface ChipProps {
   variant?: ChipVariant
+  /** Bentuk chip yang bisa dipilih. Default 'pill'. */
+  shape?: ChipShape
   /** Ikon kiri. Variant student/ai sudah punya ikon bawaan. */
   icon?: ReactNode
   /**
@@ -45,6 +50,7 @@ const variantClass: Record<ChipVariant, string> = {
 export const Chip = forwardRef<HTMLElement, ChipProps>(function Chip(
   {
     variant = 'default',
+    shape = 'pill',
     icon,
     selected,
     onSelectedChange,
@@ -70,11 +76,12 @@ export const Chip = forwardRef<HTMLElement, ChipProps>(function Chip(
         onClick={() => onSelectedChange?.(!selected)}
         className={cn(
           'press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill border px-4 text-small font-medium whitespace-nowrap cursor-pointer',
+          shape === 'tag' && 'rounded-field border-[1.5px] px-3.5',
           iconClass,
           selected
             ? 'border-pill bg-pill text-pill-ink [&_svg]:text-pill-acc'
-            : 'border-line bg-surface text-ink hover:bg-surface-2',
-          disabled && 'cursor-not-allowed opacity-60',
+            : cn('bg-surface text-ink hover:bg-surface-2', shape === 'tag' ? 'border-edge' : 'border-line'),
+          disabled && cn('cursor-not-allowed', shape === 'tag' ? 'opacity-45' : 'opacity-60'),
           className,
         )}
       >

@@ -132,6 +132,14 @@ function Showcase({ theme }: { theme: 'light' | 'dark' }) {
           </Button>
         </Row>
         <Row>
+          <Button variant="link" size="sm">
+            Ganti email
+          </Button>
+          <Button variant="secondary" disabled>
+            Kirim ulang dalam 0:28
+          </Button>
+        </Row>
+        <Row>
           <Button size="sm">Kecil</Button>
           <Button size="md">Sedang</Button>
           <Button size="lg">Besar</Button>
@@ -212,6 +220,16 @@ function Showcase({ theme }: { theme: 'light' | 'dark' }) {
               {t}
             </Chip>
           ))}
+        </div>
+        <div role="group" aria-label="Tag minat" className="flex flex-wrap gap-2">
+          {INTERESTS.slice(0, 3).map((t, i) => (
+            <Chip key={t} shape="tag" selected={i === 0} onSelectedChange={() => {}}>
+              {t}
+            </Chip>
+          ))}
+          <Chip shape="tag" selected={false} disabled>
+            Penuh
+          </Chip>
         </div>
         <Row>
           {tags.map((t) => (

@@ -3,7 +3,8 @@ import { Link, type LinkProps } from 'react-router-dom'
 import { LoaderCircle } from 'lucide-react'
 import { cn } from '../../lib/cn'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+/** 'link' = tombol yang tampil seperti tautan teks (garis bawah oranye), target sentuh tetap 44 px. */
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'link'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 interface ButtonBaseProps {
@@ -32,6 +33,7 @@ const variantClass: Record<ButtonVariant, string> = {
   secondary: 'bg-surface text-ink ring-[1.5px] ring-edge ring-inset hover:bg-surface-2',
   ghost: 'bg-transparent text-ink hover:bg-surface-2',
   danger: 'bg-err text-err-bg',
+  link: 'bg-transparent font-medium text-ink underline decoration-acc decoration-2 underline-offset-4 hover:decoration-ink',
 }
 
 const sizeClass: Record<ButtonSize, string> = {
@@ -40,7 +42,15 @@ const sizeClass: Record<ButtonSize, string> = {
   lg: 'min-h-13 px-6 text-lead',
 }
 
-const disabledClass = 'bg-track text-muted shadow-none ring-0 hover:bg-track [&_svg]:text-muted cursor-not-allowed'
+const disabledBase = 'shadow-none [&_svg]:text-muted cursor-not-allowed'
+const disabledClass: Record<ButtonVariant, string> = {
+  primary: cn(disabledBase, 'bg-track text-muted hover:bg-track'),
+  // Garis tetap terlihat supaya tombol tunggu (mis. "Kirim ulang dalam 0:28") tetap terbaca sebagai tombol.
+  secondary: cn(disabledBase, 'bg-surface text-muted ring-line hover:bg-surface'),
+  ghost: cn(disabledBase, 'bg-transparent text-muted hover:bg-transparent'),
+  danger: cn(disabledBase, 'bg-track text-muted hover:bg-track'),
+  link: cn(disabledBase, 'text-muted no-underline'),
+}
 
 /**
  * Tombol standar GlooMeet. Pakai ini untuk semua tombol berteks; jangan
@@ -66,8 +76,9 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
       '[&_svg]:size-[1.2em] [&_svg]:shrink-0',
       variantClass[variant],
       sizeClass[size],
+      variant === 'link' && 'min-h-11 px-1',
       fullWidth && 'w-full',
-      isDisabled && !loading && disabledClass,
+      isDisabled && !loading && disabledClass[variant],
       loading && 'cursor-wait',
       className,
     )
