@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowRight, Bell, CalendarPlus, Moon, Plus, Search, Sun, Trash2, Video } from 'lucide-react'
-import { PageHeader } from '../../components/layout'
+import { PageHeader, ThemeToggle } from '../../components/layout'
 import {
   Avatar,
   Button,
@@ -10,6 +10,7 @@ import {
   Chip,
   IconButton,
   Input,
+  Logo,
   Sheet,
   Switch,
   Textarea,
@@ -86,6 +87,14 @@ function Showcase({ theme }: { theme: 'light' | 'dark' }) {
           />
           <PageHeader title="Jelajah grup" back backLabel="Kembali ke Jadwal" />
         </div>
+      </Section>
+
+      <Section title="Logo & tema">
+        <div className="flex items-center justify-between">
+          <Logo />
+          <ThemeToggle />
+        </div>
+        <Logo withName={false} />
       </Section>
 
       <Section title="Tipografi">
