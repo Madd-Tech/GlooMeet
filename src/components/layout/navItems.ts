@@ -12,8 +12,8 @@ export interface NavItem {
 }
 
 /**
- * Lima tab utama, urutan sesuai prototipe. Dipakai BottomNav; rail/sidebar
- * tablet & desktop nanti cukup memakai daftar yang sama.
+ * Lima tab utama, urutan sesuai prototipe. Dipakai BottomNav (mobile) dan
+ * SideRail (tablet & desktop).
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'jadwal', to: '/jadwal', label: 'Jadwal', icon: Calendar },

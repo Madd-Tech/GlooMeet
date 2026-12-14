@@ -7,16 +7,22 @@ import type {
   Attendance,
   Chat,
   ChatRequest,
+  Block,
   Group,
+  GroupBan,
+  GroupCreateQuota,
   GroupJoinRequest,
   GroupMember,
+  GroupNote,
   Lesson,
   LearningPath,
   LearningUnit,
   LessonProgress,
   Message,
+  Moderator,
   Notification,
   Report,
+  Sanction,
   Session,
   UserProfile,
   UserStats,
@@ -30,6 +36,9 @@ export const COLLECTIONS = {
   groups: 'groups',
   members: 'members', // sub: groups/{groupId}/members
   joinRequests: 'joinRequests', // sub: groups/{groupId}/joinRequests
+  bans: 'bans', // sub: groups/{groupId}/bans
+  meta: 'meta', // sub: groups/{groupId}/meta (dokumen 'note')
+  groupCreateQuotas: 'groupCreateQuotas',
   messages: 'messages', // sub: groups/{groupId}/messages, chats/{chatId}/messages
   chats: 'chats',
   chatRequests: 'chatRequests',
@@ -39,6 +48,9 @@ export const COLLECTIONS = {
   affinities: 'affinities',
   agentRuns: 'agentRuns',
   reports: 'reports',
+  blocks: 'blocks',
+  sanctions: 'sanctions',
+  moderators: 'moderators',
   learningPaths: 'learningPaths',
   learningUnits: 'learningUnits',
   lessons: 'lessons',
@@ -85,6 +97,15 @@ export const groupMessages = (groupId: string) =>
   collection(db, C.groups, groupId, C.messages).withConverter(converter<Message>())
 export const groupMessage = (groupId: string, messageId: string) =>
   doc(db, C.groups, groupId, C.messages, messageId).withConverter(converter<Message>())
+export const groupBans = (groupId: string) =>
+  collection(db, C.groups, groupId, C.bans).withConverter(converter<GroupBan>())
+export const groupBan = (groupId: string, uid: string) =>
+  doc(db, C.groups, groupId, C.bans, uid).withConverter(converter<GroupBan>())
+/** Catatan tersemat grup, hanya untuk anggota. */
+export const groupNoteDoc = (groupId: string) =>
+  doc(db, C.groups, groupId, C.meta, 'note').withConverter(converter<GroupNote>())
+export const groupCreateQuotaDoc = (uid: string) =>
+  doc(db, C.groupCreateQuotas, uid).withConverter(converter<GroupCreateQuota>())
 
 // Chats
 export const chatsCol = () => collection(db, C.chats).withConverter(converter<Chat>())
@@ -115,6 +136,13 @@ export const affinityDoc = (uidA: string, uidB: string) =>
 export const agentRunDoc = (runId: string) =>
   doc(db, C.agentRuns, runId).withConverter(converter<AgentRun>())
 export const reportsCol = () => collection(db, C.reports).withConverter(converter<Report>())
+/** Id berarah: blockDoc(a, b) ≠ blockDoc(b, a). */
+export const blockDoc = (blockerUid: string, blockedUid: string) =>
+  doc(db, C.blocks, `${blockerUid}_${blockedUid}`).withConverter(converter<Block>())
+export const sanctionDoc = (uid: string) =>
+  doc(db, C.sanctions, uid).withConverter(converter<Sanction>())
+export const moderatorDoc = (uid: string) =>
+  doc(db, C.moderators, uid).withConverter(converter<Moderator>())
 
 // Belajar
 export const learningPathsCol = () =>

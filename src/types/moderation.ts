@@ -46,3 +46,47 @@ export interface Report {
   decision?: ReportDecision
   createdAt: Timestamp
 }
+
+/**
+ * Dokumen `blocks/{blockerUid}_{blockedUid}` (berarah, tidak diurutkan).
+ * Pemblokir tidak melihat pesan dari yang diblokir, dan keduanya tidak bisa saling mengirim pesan pribadi.
+ */
+export interface Block {
+  blockerUid: string
+  blockedUid: string
+  createdAt: Timestamp
+}
+
+/** Sanksi bertingkat: Peringatan → Bisu 24 jam → Suspend 7 hari → Blokir permanen. */
+export type SanctionLevel = 'warning' | 'mute_24h' | 'suspend_7d' | 'ban'
+
+export interface SanctionEntry {
+  level: SanctionLevel
+  reason: string
+  moderatorId: string
+  /** Laporan yang menjadi dasar sanksi, bila ada. */
+  reportId?: string
+  createdAt: Timestamp
+  /** Akhir sanksi untuk mute_24h dan suspend_7d. */
+  until?: Timestamp
+}
+
+/**
+ * Dokumen `sanctions/{uid}`: sanksi aktif terakhir plus riwayatnya.
+ * Hanya ditulis moderator (lihat `moderators/{uid}`).
+ */
+export interface Sanction {
+  uid: string
+  /** Sanksi terakhir yang dijatuhkan. */
+  level: SanctionLevel
+  /** Akhir sanksi terakhir. Kosong untuk 'warning' dan 'ban'. */
+  until?: Timestamp
+  history: SanctionEntry[]
+  updatedAt: Timestamp
+}
+
+/** Dokumen `moderators/{uid}`. Hanya diisi manual dari Firebase Console. */
+export interface Moderator {
+  uid: string
+  createdAt: Timestamp
+}
