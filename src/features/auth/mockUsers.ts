@@ -105,3 +105,12 @@ function makeStudent(): MockUser {
 export function getMockUser(key: string | undefined = import.meta.env.VITE_MOCK_USER): MockUser {
   return key === 'student' ? makeStudent() : makeAdult()
 }
+
+/**
+ * Status mode dummy: 'ready' (default) atau 'needsOnboarding' (user contoh tanpa profil,
+ * untuk mencoba layar Onboarding). Pilih lewat `VITE_MOCK_STATUS`. Menyimpan profil di
+ * mode ini akan gagal karena tidak ada login Firebase sungguhan.
+ */
+export function mockStatus(): 'ready' | 'needsOnboarding' {
+  return import.meta.env.VITE_MOCK_STATUS === 'needsOnboarding' ? 'needsOnboarding' : 'ready'
+}

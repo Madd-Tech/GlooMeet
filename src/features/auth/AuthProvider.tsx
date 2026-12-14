@@ -8,7 +8,7 @@ import type { UserProfile } from '../../types'
 import { AuthContext, type AuthContextValue, type LogoutOptions } from './AuthContext'
 import { AUTH_PATHS, deriveAuthStatus } from './authLogic'
 import { MockBadge } from './MockBadge'
-import { getMockUser, isMockAuth } from './mockUsers'
+import { getMockUser, isMockAuth, mockStatus } from './mockUsers'
 
 interface AuthProviderProps {
   /** Default `<Outlet />`, supaya bisa dipasang langsung sebagai elemen root route. */
@@ -127,16 +127,19 @@ function MockAuthProvider({ children }: { children: ReactNode }) {
     [navigate],
   )
 
+  // VITE_MOCK_STATUS=needsOnboarding: user contoh tanpa profil, untuk mencoba layar Onboarding.
+  const onboarding = mockStatus() === 'needsOnboarding'
+
   const value = useMemo<AuthContextValue>(
     () => ({
       firebaseUser: signedIn ? mock.firebaseUser : null,
-      profile: signedIn ? mock.profile : null,
-      status: signedIn ? 'ready' : 'signedOut',
+      profile: signedIn && !onboarding ? mock.profile : null,
+      status: !signedIn ? 'signedOut' : onboarding ? 'needsOnboarding' : 'ready',
       loading: false,
       refreshUser: async () => true,
       logout,
     }),
-    [mock, signedIn, logout],
+    [mock, signedIn, onboarding, logout],
   )
 
   return (
