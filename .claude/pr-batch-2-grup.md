@@ -41,13 +41,27 @@ if (canRemoveMember(role, target.role)) { /* tampilkan tombol */ }
 5. `paths.ts` (hanya tambahan): `groupBans`, `groupBan`, `groupNoteDoc`, `groupCreateQuotaDoc`, `blockDoc` (id `blocker_blocked`, berarah), `sanctionDoc`, `moderatorDoc`. Fungsi `groupMembers`/`groupMember`/`groupJoinRequests`/`groupJoinRequest` sudah ada sebelumnya.
 6. **`memberCount` ditulis klien lewat transaksi.** CLAUDE.md menyebutnya "ditulis server", tapi tanpa Cloud Functions tidak ada jalan lain. JSDoc diganti menjadi "hanya diubah lewat transaksi di `features/groups`, divalidasi rules". Usul: CLAUDE.md ikut disesuaikan setelah disepakati.
 7. `VITE_USE_MOCK_DATA` ditambahkan ke `.env.example` dan `vite-env.d.ts`.
+8. **Layout responsif tablet dan desktop** (`src/components/layout`, `src/styles`), mengikuti varian Tablet (834) dan Desktop (1440) di prototipe:
+   - Mobile (< 768px): tidak berubah, satu kolom 480px dan nav bawah.
+   - Mulai `md` (768px): `SideRail` menggantikan nav bawah. Isinya pil `--pill` 76px di kiri dengan logo, 5 tab (yang aktif bergeser keluar dengan lingkaran oranye dan lekukan), lalu Tentang, ganti tema, dan Keluar. Nama tab menjadi `title` dan teks sr-only.
+   - Lebar kolom per route lewat `handle: { pageWidth: 'narrow' | 'mid' | 'wide' }` (480 / 760 / penuh, default `narrow`), dibaca `usePageWidth()`. Kolom `narrow` dan `mid` diberi garis `--line` kiri-kanan, sama dengan `.lay-col` di prototipe.
+   - Token baru: `--content-mid`, `--rail-width`, `--elev-rail`/`shadow-rail`. Kelas `.gm-rail-item` di `components.css` untuk lingkaran aktif bertopeng.
+   - Rute `grup` (Jelajah) sudah diberi `pageWidth: 'wide'` untuk daftar + panel detail di 2.2.
 
 ## Keputusan
+
+- Daftar + panel detail (Jelajah grup, Pesan): daftar 380px di tablet dan 460px di desktop, sesuai prototipe. Pola ini dicontohkan di `/dev/grup`; `useMediaQuery(MEDIA.tablet)` (`src/hooks`) dipakai bila strukturnya berbeda (panel kanan vs halaman sendiri).
 
 - Pemilik tidak bisa keluar sebelum memindahkan kepemilikan (`owner_must_transfer`). Pemilik lama menjadi admin.
 - Bisu 24 jam tidak menghalangi bergabung, hanya mengirim pesan. Suspend dan blokir menghalangi keduanya. Sanksi berwaktu berakhir tepat pada `until`.
 - `canEditSettings`: pemilik dan admin. `canChangeRole`: hanya pemilik, dan tidak terhadap pemilik.
 - `listGroups` memakai cursor berupa id grup terakhir. `findSimilarGroups` mencocokkan `topic` persis, karena Firestore tidak punya pencarian fuzzy.
+
+## Perbedaan dari prototipe
+
+- Rail: hover memakai `--pill-ink` 20% (prototipe `rgba(127,127,127,.2)`), supaya tetap memakai token. Lingkaran logo di mode gelap memakai `--surface` dengan logo `--acc`.
+- Rail `sticky` setinggi layar. Prototipe berupa frame dengan tinggi tetap.
+- Tombol Keluar di rail memanggil `logout()` langsung. Prototipe mengarah ke layar Main.
 
 ## Uji
 
@@ -59,6 +73,7 @@ if (canRemoveMember(role, target.role)) { /* tampilkan tombol */ }
   - Grup khusus pelajar tidak muncul.
   - Gabung "Statistika untuk Skripsi" langsung menambah "Grup saya" dan mengubah hitungan menjadi 5/50.
   - Kirim pesan langsung muncul, dan grup naik ke urutan teratas.
+- Layout responsif dicek di browser pada 390×844 (nav bawah, tanpa scroll horizontal), 834×1112 mode gelap (rail krem, daftar 380px + detail), dan 1440×900 / 1280×800 mode terang (rail, tab aktif, daftar 460px + detail, cincin fokus keyboard putih di rail, target 48px).
 - **Implementasi Firestore belum diuji ke Firestore/emulator.** Lihat TODO rules.
 
 ## Belum di cakupan / TODO

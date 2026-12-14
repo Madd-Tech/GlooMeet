@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
-import { AppLayout, FullScreenLayout } from './components/layout'
+import { AppLayout, FullScreenLayout, type LayoutRouteHandle } from './components/layout'
 import { AuthFrame } from './components/auth/AuthFrame'
 import { AuthGuard, AuthProvider, HOME_PATH, type AuthRouteHandle } from './features/auth'
 import NotFound from './pages/NotFound'
@@ -39,6 +39,8 @@ import Syarat from './pages/lainnya/Syarat'
 import Privasi from './pages/lainnya/Privasi'
 
 const limited = { allowLimitedMode: true } satisfies AuthRouteHandle
+/** Daftar + panel detail di tablet/desktop (lihat PageWidth). */
+const wide = { pageWidth: 'wide' } satisfies LayoutRouteHandle
 
 // Kerangka route GlooMeet, mengikuti daftar layar prototipe.
 // Tur aplikasi = overlay di Jadwal (/jadwal?tur=1), bukan halaman sendiri.
@@ -47,7 +49,9 @@ const limited = { allowLimitedMode: true } satisfies AuthRouteHandle
 //
 // Layout dipilih lewat route bersarang:
 // - FullScreenLayout: layar penuh tanpa bottom nav.
-// - AppLayout: semua halaman lain, dengan bottom nav 5 tab.
+// - AppLayout: semua halaman lain, dengan navigasi 5 tab (nav bawah di mobile,
+//   rail kiri di tablet/desktop). Lebar kolom tablet/desktop per route lewat
+//   `handle: { pageWidth: 'narrow' | 'mid' | 'wide' }`, default 'narrow'.
 // Untuk memindahkan halaman antar-layout, pindahkan route-nya ke grup lain.
 //
 // Akses dipilih lewat AuthGuard (lihat resolveGuard di features/auth/authLogic.ts):
@@ -119,7 +123,7 @@ export const router = createBrowserRouter([
               { path: 'belajar', element: <Belajar /> },
               { path: 'profil', element: <Profil /> },
               // Grup (Jelajah dan Detail juga terbuka di mode terbatas)
-              { path: 'grup', element: <JelajahGrup />, handle: limited },
+              { path: 'grup', element: <JelajahGrup />, handle: { ...limited, ...wide } },
               { path: 'grup/baru', element: <BuatGrup /> },
               { path: 'grup/:grupId', element: <DetailGrup />, handle: limited },
               { path: 'grup/:grupId/utas/:utasId', element: <UtasGrup /> },
@@ -153,8 +157,16 @@ export const router = createBrowserRouter([
               lazy: () => import('./pages/dev/UiPreview').then((m) => ({ Component: m.default })),
             },
             {
-              path: 'dev/grup',
-              lazy: () => import('./pages/dev/GroupsPreview').then((m) => ({ Component: m.default })),
+              // Di dalam AppLayout supaya nav bawah/rail dan lebar 'wide' ikut terlihat.
+              element: <AppLayout />,
+              children: [
+                {
+                  path: 'dev/grup',
+                  handle: wide,
+                  lazy: () =>
+                    import('./pages/dev/GroupsPreview').then((m) => ({ Component: m.default })),
+                },
+              ],
             },
           ]
         : []),
