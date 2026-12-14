@@ -11,6 +11,7 @@ import {
   IconButton,
   Input,
   Sheet,
+  Switch,
   Textarea,
 } from '../../components/ui'
 import { useTheme } from '../../hooks/useTheme'
@@ -58,6 +59,7 @@ function Showcase({ theme }: { theme: 'light' | 'dark' }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [email, setEmail] = useState('alya@')
   const [clicks, setClicks] = useState(0)
+  const [notif, setNotif] = useState(true)
 
   const emailError = email.includes('@') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
 
@@ -260,6 +262,13 @@ function Showcase({ theme }: { theme: 'light' | 'dark' }) {
           error="Centang dulu untuk melanjutkan."
         />
         <Checkbox label="Nonaktif" disabled />
+        <Switch
+          label="Notifikasi"
+          description="Pengingat sesi dan pesan baru."
+          checked={notif}
+          onCheckedChange={setNotif}
+        />
+        <Switch label="Nonaktif" checked disabled />
       </Section>
 
       <Section title="Sheet">
