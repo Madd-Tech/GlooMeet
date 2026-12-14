@@ -7,13 +7,16 @@ export interface BottomNavProps {
   badges?: Partial<Record<NavKey, number>>
 }
 
-/** Navigasi bawah melayang dengan 5 tab; GlooAI di tengah sebagai tombol menonjol. */
+/**
+ * Navigasi bawah melayang dengan 5 tab; GlooAI di tengah sebagai tombol menonjol.
+ * Hanya di mobile; mulai md (tablet) diganti SideRail.
+ */
 export function BottomNav({ badges = {} }: BottomNavProps) {
   return (
     <nav
       aria-label="Menu utama"
       className={cn(
-        'fixed inset-x-4 z-(--z-nav) mx-auto grid h-(--nav-height) max-w-[calc(var(--content-max)-32px)] grid-cols-5 items-center',
+        'fixed inset-x-4 z-(--z-nav) mx-auto grid h-(--nav-height) md:hidden max-w-[calc(var(--content-max)-32px)] grid-cols-5 items-center',
         'bottom-[calc(var(--nav-gap)+env(safe-area-inset-bottom))] rounded-[28px] bg-surface shadow-nav',
       )}
     >

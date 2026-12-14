@@ -68,6 +68,7 @@
   --elev-cta: 0 1px 2px rgb(39 36 45 / 0.1), 0 10px 22px -12px rgb(39 36 45 / 0.45);
   --elev-acc: 0 8px 18px rgb(249 126 29 / 0.35);
   --elev-ticket: 0 12px 26px rgb(39 36 45 / 0.18);
+  --elev-rail: 0 12px 30px rgb(0 0 0 / 0.12);
   --scrim: rgb(26 24 30 / 0.55);
 }
 
@@ -122,6 +123,7 @@
   --elev-cta: none;
   --elev-acc: 0 8px 18px rgb(249 126 29 / 0.25);
   --elev-ticket: 0 0 0 1px rgb(255 255 255 / 0.09), 0 12px 26px rgb(0 0 0 / 0.4);
+  --elev-rail: none;
   --scrim: rgb(0 0 0 / 0.6);
 }
 
@@ -147,9 +149,17 @@
   --easing-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Tata letak */
-  --content-max: 480px; /* lebar konten mobile-first */
+  /*
+   * Mobile (< 768px, frame 390): satu kolom, nav bawah melayang.
+   * Tablet (md, >= 768px, frame 834) dan desktop (lg, >= 1024px, frame 1440):
+   * rail navigasi di kiri, konten di kolom tengah selebar --content-max (narrow),
+   * --content-mid (mid), atau penuh (wide). Lihat AppLayout dan PageWidth.
+   */
+  --content-max: 480px; /* lebar konten mobile-first, juga kolom 'narrow' */
+  --content-mid: 760px; /* kolom 'mid' di tablet/desktop */
   --nav-height: 68px;
   --nav-gap: 16px;
+  --rail-width: 76px; /* rail navigasi tablet/desktop */
 }
 
 /*
@@ -203,6 +213,7 @@
   --shadow-cta: var(--elev-cta);
   --shadow-acc: var(--elev-acc);
   --shadow-ticket: var(--elev-ticket);
+  --shadow-rail: var(--elev-rail);
   --shadow-none: none;
 
   /* Skala teks dari prototipe (px tetap, mobile-first). Skala bawaan
