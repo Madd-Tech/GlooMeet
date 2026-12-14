@@ -145,12 +145,16 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      // Halaman pratinjau komponen, hanya saat development (dibuang dari build produksi).
+      // Halaman pratinjau komponen dan data grup, hanya saat development (dibuang dari build produksi).
       ...(import.meta.env.DEV
         ? [
             {
               path: 'dev/ui',
               lazy: () => import('./pages/dev/UiPreview').then((m) => ({ Component: m.default })),
+            },
+            {
+              path: 'dev/grup',
+              lazy: () => import('./pages/dev/GroupsPreview').then((m) => ({ Component: m.default })),
             },
           ]
         : []),
