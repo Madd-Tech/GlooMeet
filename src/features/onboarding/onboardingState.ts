@@ -303,6 +303,7 @@ export function saveErrorMessage(error: unknown): string {
   if (code === 'permission-denied') {
     return 'Profilmu belum bisa disimpan karena ditolak server. Coba lagi, atau hubungi kami kalau terus terjadi.'
   }
+  if (code === 'mock') return 'Mode dummy: profil tidak disimpan ke Firestore.'
   if (code === 'unavailable' || code === 'deadline-exceeded') {
     return 'Koneksi internet bermasalah. Cek jaringanmu, lalu coba lagi.'
   }

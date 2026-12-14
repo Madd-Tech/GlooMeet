@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { deleteCurrentUser } from '../auth/authActions'
 import { readRedirectFrom } from '../auth/authLogic'
+import { isMockAuth } from '../auth/mockUsers'
 import { useAuth } from '../auth/useAuth'
 import { createUserProfile, ProfileExistsError } from '../auth/userService'
 import { MAX_INTERESTS } from './interestTags'
@@ -82,6 +83,10 @@ export function useOnboarding() {
         replace: true,
         state: { from: readRedirectFrom(location.state) ?? FIRST_RUN_PATH },
       })
+      if (isMockAuth) {
+        // Mode dummy tidak punya login Firebase sungguhan: jangan menulis ke Firestore.
+        throw Object.assign(new Error('Mode dummy'), { code: 'mock' })
+      }
       await createUserProfile(uid, profile, email)
       clearOnboarding(uid)
     } catch (error) {
@@ -104,6 +109,10 @@ export function useOnboarding() {
     if (leaving) return
     setLeaving(true)
     if (uid) clearOnboarding(uid)
+    if (isMockAuth) {
+      await logout()
+      return
+    }
     try {
       await deleteCurrentUser()
     } catch (error) {
