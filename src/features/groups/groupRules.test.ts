@@ -118,7 +118,7 @@ describe('canJoinGroup', () => {
     expect(canJoinGroup(unfinished, group('public'), base)).toBe('limited_mode')
   })
 
-  it('suspend dan blokir platform menghalangi, bisu tidak', () => {
+  it('bisu, suspend, dan blokir platform menghalangi; peringatan tidak', () => {
     const now = wib('2026-03-10T12:00')
     const until = ts(wib('2026-03-11T12:00'))
     expect(
@@ -136,6 +136,13 @@ describe('canJoinGroup', () => {
         ...base,
         now,
         sanction: { level: 'mute_24h', until },
+      }),
+    ).toBe('sanctioned')
+    expect(
+      canJoinGroup(adult, group('public'), {
+        ...base,
+        now,
+        sanction: { level: 'warning' },
       }),
     ).toBe('ok')
   })
