@@ -19,6 +19,7 @@ import {
   type DocumentSnapshot,
   type Query,
   type QueryConstraint,
+  type Transaction,
 } from 'firebase/firestore'
 import { db } from '../../lib/firebase'
 import { converter } from '../../lib/firestore/converter'
@@ -31,6 +32,7 @@ import {
   groupJoinRequest,
   groupJoinRequests,
   groupMember,
+  groupMemberChangeDoc,
   groupMembers,
   groupMessage,
   groupMessages,
@@ -112,6 +114,15 @@ const membershipsOf = (uid: string) =>
     collectionGroup(db, COLLECTIONS.members).withConverter(converter<GroupMember>()),
     where('uid', '==', uid),
   )
+
+/**
+ * Penanda di batch yang sama dengan perubahan `memberCount`. Rules memakai uid ini untuk
+ * memastikan jumlah anggota hanya berubah bersama dokumen anggotanya.
+ */
+function markMemberChange(tx: Transaction, groupId: string, uid: string) {
+  const ref = groupMemberChangeDoc(groupId)
+  tx.set(ref, { id: ref.id, uid, at: serverTimestamp() })
+}
 
 function chatQuery(groupId: string, { mode, before }: ChatQuery) {
   return query(
@@ -286,6 +297,7 @@ export const firestoreGroupsService: GroupsService = {
         joinedAt: serverTimestamp(),
       })
       tx.update(groupDoc(groupId), { memberCount: g.memberCount + 1 })
+      markMemberChange(tx, groupId, actor.uid)
     })
   },
 
@@ -361,6 +373,7 @@ export const firestoreGroupsService: GroupsService = {
         joinedAt: serverTimestamp(),
       })
       tx.update(groupDoc(groupId), { memberCount: g.memberCount + 1 })
+      markMemberChange(tx, groupId, uid)
       tx.update(groupJoinRequest(groupId, uid), {
         status: 'approved',
         decidedBy: actor.uid,
@@ -396,6 +409,7 @@ export const firestoreGroupsService: GroupsService = {
       checkLeave(dataOf(me))
       tx.delete(groupMember(groupId, actor.uid))
       tx.update(groupDoc(groupId), { memberCount: Math.max(0, g.memberCount - 1) })
+      markMemberChange(tx, groupId, actor.uid)
     })
   },
 
@@ -411,6 +425,7 @@ export const firestoreGroupsService: GroupsService = {
       checkRemove(dataOf(me)?.role ?? null, dataOf(target))
       tx.delete(groupMember(groupId, uid))
       tx.update(groupDoc(groupId), { memberCount: Math.max(0, g.memberCount - 1) })
+      markMemberChange(tx, groupId, uid)
       if (options.ban) {
         tx.set(groupBan(groupId, uid), {
           id: uid,
