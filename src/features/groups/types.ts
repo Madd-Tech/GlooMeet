@@ -1,4 +1,6 @@
 import type {
+  AccountMode,
+  GroupNote,
   Group,
   GroupCreateQuota,
   GroupJoinRequest,
@@ -28,7 +30,18 @@ export interface GroupActor {
 export type GroupDoc = WithId<Group>
 export type GroupMemberDoc = WithId<GroupMember>
 export type GroupJoinRequestDoc = WithId<GroupJoinRequest>
-export type MessageDoc = WithId<Message>
+export type MessageDoc = WithId<Message> & { pending?: boolean }
+export type ChatCursor = Pick<Message, 'createdAt' | 'id'>
+export interface SendContext {
+  id: string
+  member: GroupMemberDoc
+  sanction: JoinBlockers['sanction']
+}
+export interface ChatQuery {
+  mode: AccountMode
+  before?: ChatCursor
+}
+export const MESSAGE_PAGE_SIZE = 50
 
 /** Keanggotaan user di satu grup (hasil `watchMyMemberships`). */
 export interface Membership {
@@ -140,8 +153,13 @@ export interface GroupsService {
     partial: GroupSettingsUpdate,
   ): Promise<void>
   /** Mengembalikan id pesan baru. */
-  sendMessage(actor: GroupActor, groupId: string, text: string): Promise<string>
-  /** Soft delete: oleh pengirim, admin, atau pemilik. */
+  sendMessage(
+    actor: GroupActor,
+    groupId: string,
+    text: string,
+    context?: SendContext,
+  ): Promise<string>
+  /** Soft delete oleh admin atau pemilik. */
   deleteMessage(actor: GroupActor, groupId: string, messageId: string): Promise<void>
   setPinned(actor: GroupActor, groupId: string, messageId: string, pinned: boolean): Promise<void>
 
@@ -192,10 +210,17 @@ export interface GroupsService {
     next: (memberships: Membership[]) => void,
     onError?: OnError,
   ): Unsubscribe
-  /** `limit` pesan terbaru, diurutkan dari yang terlama ke terbaru. */
+  watchNote(groupId: string, next: (note: GroupNote | null) => void, onError?: OnError): Unsubscribe
+  watchPins(
+    groupId: string,
+    mode: AccountMode,
+    next: (pins: MessageDoc[]) => void,
+    onError?: OnError,
+  ): Unsubscribe
+  /** Halaman realtime, terurut menurut waktu lalu ID, hanya audience yang sesuai. */
   watchMessages(
     groupId: string,
-    limit: number,
+    options: ChatQuery,
     next: (messages: MessageDoc[]) => void,
     onError?: OnError,
   ): Unsubscribe
@@ -212,3 +237,4 @@ export type GroupErrorCode =
   | 'owner_must_transfer'
   | 'request_not_found'
   | 'cannot_send'
+  | 'pin_limit'

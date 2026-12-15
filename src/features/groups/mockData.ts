@@ -2,6 +2,7 @@ import { Timestamp } from 'firebase/firestore'
 import type {
   AccountMode,
   GroupJoinRequest,
+  GroupNote,
   GroupRole,
   GroupTargetLevel,
   Sanction,
@@ -54,6 +55,7 @@ const P = {
 } satisfies Record<string, Person>
 
 export interface MockDataset {
+  notes: Record<string, GroupNote>
   groups: GroupDoc[]
   /** groupId → anggota. */
   members: Record<string, GroupMemberDoc[]>
@@ -306,6 +308,7 @@ function chat(groupId: string, lines: Line[], now: number): MessageDoc[] {
     id: `${groupId}-m${String(i + 1).padStart(2, '0')}`,
     type: 'text',
     senderId: sender.uid,
+    senderDisplayName: sender.displayName,
     text,
     audience: 'all',
     createdAt: minutesAgo(now, ago),
@@ -355,10 +358,26 @@ export function createMockDataset(now: number = Date.now()): MockDataset {
     ...basisData[13],
     text: '',
     deletedAt: minutesAgo(now, 39),
-    deletedBy: P.bima.uid,
+    deletedBy: P.ayu.uid,
   } as MessageDoc
 
+  const history = chat(
+    'g-basis-data',
+    Array.from({ length: 105 }, (_, i): Line => [
+      [P.ayu, P.bima, P.citra][Math.floor(i / 3) % 3],
+      `Latihan SQL ${i + 1} · ${['Bagaimana hasil query kamu?', 'Aku coba pakai LEFT JOIN.', 'Nanti kita cocokkan hasilnya.'][i % 3]}`,
+      4000 - i * 32,
+    ]),
+    now,
+  ).map((m, i) => ({ ...m, id: 'arsip-' + i }))
   return {
+    notes: {
+      'g-basis-data': {
+        text: 'Kumpulkan latihan normalisasi sebelum Jumat. Materi ada di https://firebase.google.com/docs',
+        updatedAt: minutesAgo(now, 180),
+        updatedBy: P.ayu.uid,
+      },
+    },
     groups,
     members,
     joinRequests: {
@@ -366,7 +385,7 @@ export function createMockDataset(now: number = Date.now()): MockDataset {
       'g-basis-data': [],
     },
     bans: { 'g-basis-data': [P.nanda.uid] },
-    messages: { 'g-utbk-saintek': utbk, 'g-basis-data': basisData },
+    messages: { 'g-utbk-saintek': utbk, 'g-basis-data': [...history, ...basisData] },
     sanctions: {},
   }
 }

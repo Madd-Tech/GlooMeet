@@ -31,7 +31,12 @@ export function useWatch<T>(subscribe: Subscribe<T> | null, initial: T): WatchRe
     if (!subscribe) return
     return subscribe(
       (data) => setState({ source: subscribe, data, error: null }),
-      (error) => setState((prev) => ({ source: subscribe, data: prev.data, error })),
+      (error) =>
+        setState((prev) => ({
+          source: subscribe,
+          data: prev.source === subscribe ? prev.data : undefined,
+          error,
+        })),
     )
   }, [subscribe])
 

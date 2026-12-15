@@ -1,77 +1,122 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { groupsService } from './service'
-import type { MessageDoc } from './types'
+import { MESSAGE_PAGE_SIZE, type ChatCursor, type MessageDoc, type Unsubscribe } from './types'
 import { useWatch, type Subscribe } from './useWatch'
-
-export const MESSAGE_PAGE_SIZE = 50
-
-interface Page {
-  groupId: string
-  limit: number
-  messages: MessageDoc[]
-}
+import { useChatAccess } from './chat/useChatAccess'
+import { compareMessages } from './chat/messageGrouping'
+export { MESSAGE_PAGE_SIZE } from './types'
 
 export interface UseGroupMessagesResult {
-  /** Urut dari yang terlama ke terbaru (siap dirender dari atas ke bawah). */
   messages: MessageDoc[]
-  /** true hanya saat memuat pertama kali; saat `loadMore` pesan lama tetap tampil. */
   loading: boolean
-  /** true saat `loadMore` sedang mengambil pesan lebih lama. */
   loadingMore: boolean
   error: Error | null
-  /** Mungkin masih ada pesan lebih lama dari yang dimuat. */
   hasMore: boolean
-  /** Menambah `MESSAGE_PAGE_SIZE` pesan lebih lama. */
   loadMore: () => void
 }
 
-/**
- * Pesan chat grup secara realtime: `MESSAGE_PAGE_SIZE` pesan terbaru, bertambah lewat
- * `loadMore()`. Pesan baru (dari siapa pun) langsung masuk ke `messages`.
- *
- * ```tsx
- * const { messages, loading, hasMore, loadMore } = useGroupMessages(grupId)
- * ```
- *
- * Kerangka dari Prompt 2.1. Detail chat (pesan terhapus, pin, audience, blokir,
- * penanda belum dibaca) dilengkapi di Prompt 2.4. Pesan dengan `deletedAt` tetap
- * ada di daftar; layar yang menampilkan "Pesan dihapus".
- *
- * @param groupId `undefined` = tidak berlangganan.
- */
-export function useGroupMessages(groupId: string | undefined): UseGroupMessagesResult {
-  const [limitState, setLimitState] = useState({ groupId, limit: MESSAGE_PAGE_SIZE })
-  // Ganti grup = mulai lagi dari satu halaman.
-  const limit = limitState.groupId === groupId ? limitState.limit : MESSAGE_PAGE_SIZE
+const empty: UseGroupMessagesResult = {
+  messages: [],
+  loading: false,
+  loadingMore: false,
+  error: null,
+  hasMore: false,
+  loadMore: () => {},
+}
 
-  const subscribe = useCallback<Subscribe<Page>>(
+/** Pesan anggota aktif, terlama dahulu. Setiap halaman dilepas saat grup, akun atau akses berubah. */
+export function useGroupMessages(groupId: string | undefined) {
+  const { member, mode, loading, error } = useChatAccess(groupId)
+  const uid = member?.uid
+  const subscribe = useCallback<Subscribe<UseGroupMessagesResult>>(
     (next, onError) => {
-      const id = groupId ?? ''
-      return groupsService.watchMessages(
-        id,
-        limit,
-        (messages) => next({ groupId: id, limit, messages }),
-        onError,
-      )
+      if (!groupId || !mode || !uid) return () => {}
+      const stops: Unsubscribe[] = []
+      // Pesan yang terdorong keluar dari jendela terbaru tetap ada saat pengguna membaca riwayat.
+      const known = new Map<string, MessageDoc>()
+      let messages: MessageDoc[] = []
+      let loadingMore = false,
+        hasMore = false,
+        active = true
+      let oldestPage = 0
+      let coveredBefore: ChatCursor | undefined
+      let lastWindow: MessageDoc[] = []
+      function emit() {
+        if (active)
+          next({
+            messages,
+            hasMore,
+            loadingMore,
+            loadMore,
+            loading: false,
+            error: null,
+          })
+      }
+      function loadMore() {
+        if (!active || loadingMore || !hasMore || !messages.length) return
+        loadingMore = true
+        emit()
+        listen(messages[0])
+      }
+      // Saat jendela terbaru bergeser, pertahankan satu listener per 50 pesan
+      // agar pin dan penghapusan tetap tersinkron pada riwayat yang sudah tampil.
+      function preserveHistory(rows: MessageDoc[]) {
+        if (rows.length < MESSAGE_PAGE_SIZE || rows.some((m) => m.pending)) return
+        const first = lastWindow[0]
+        const last = lastWindow.at(-1)
+        if (
+          first &&
+          last &&
+          compareMessages(rows[0], first) > 0 &&
+          (!coveredBefore || compareMessages(first, coveredBefore) >= 0)
+        ) {
+          const cursor = rows.find((row) => compareMessages(row, last) > 0)
+          if (cursor) {
+            coveredBefore = cursor
+            listen(cursor, true)
+          }
+        }
+        lastWindow = rows
+      }
+      function listen(before?: ChatCursor, preserve = false) {
+        const page = preserve ? 0 : ++oldestPage
+        let pending: string[] = []
+        stops.push(
+          groupsService.watchMessages(
+            groupId!,
+            { mode: mode!, before },
+            (rows) => {
+              if (!active) return
+              if (!before) preserveHistory(rows)
+              for (const id of pending) if (known.get(id)?.pending) known.delete(id)
+              pending = rows.filter((m) => m.pending).map((m) => m.id)
+              for (const m of rows) known.set(m.id, m)
+              messages = [...known.values()].sort(compareMessages)
+              if (page === oldestPage) {
+                loadingMore = false
+                hasMore = rows.length === MESSAGE_PAGE_SIZE
+              }
+              emit()
+            },
+            onError,
+          ),
+        )
+      }
+      listen()
+      return () => {
+        active = false
+        for (const stop of stops) stop()
+      }
     },
-    [groupId, limit],
+    [groupId, mode, uid],
   )
-  const { data, loading, error, previous } = useWatch<Page | null>(groupId ? subscribe : null, null)
-
-  const stale = previous && previous.groupId === groupId ? previous : null
-  const page = data ?? stale
-  const messages = page?.messages ?? []
-
-  const loadMore = useCallback(() => {
-    setLimitState({ groupId, limit: limit + MESSAGE_PAGE_SIZE })
-  }, [groupId, limit])
-
+  const result = useWatch(groupId && uid && mode ? subscribe : null, empty)
   return {
-    messages,
-    loading: loading && !stale,
-    loadingMore: loading && stale !== null,
-    error,
-    hasMore: page !== null && page.messages.length >= page.limit,
-    loadMore,
+    ...result.data,
+    loading: loading || result.loading,
+    error: error ?? result.error,
+    member,
+    mode,
+    accessLoading: loading,
   }
 }

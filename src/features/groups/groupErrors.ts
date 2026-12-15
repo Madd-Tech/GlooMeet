@@ -30,6 +30,7 @@ const MESSAGES: Record<GroupErrorCode, string> = {
   owner_must_transfer: 'Pindahkan kepemilikan grup ke anggota lain sebelum keluar.',
   request_not_found: 'Permintaan bergabung tidak ditemukan atau sudah diproses.',
   cannot_send: 'Kamu belum bisa mengirim pesan di grup ini.',
+  pin_limit: 'Sudah ada 3 pesan yang disematkan. Lepas satu pin dulu.',
 }
 
 /** Pesan Bahasa Indonesia untuk kesalahan grup. Kesalahan lain → pesan umum. */

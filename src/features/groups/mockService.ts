@@ -1,18 +1,20 @@
 import { Timestamp } from 'firebase/firestore'
 import type { GroupCreateQuota, Sanction, TextMessage } from '../../types'
 import { GroupError } from './groupErrors'
+import { MESSAGE_PAGE_SIZE } from './types'
+import { compareMessages } from './chat/messageGrouping'
 import { canSeeGroup, nextQuota, pickSimilarGroups, type GroupViewer } from './groupRules'
 import { createMockDataset, type MockDataset } from './mockData'
 import {
   checkAccept,
   checkChangeRole,
-  checkDelete,
+  checkModeration,
   checkJoin,
   checkJoinMessage,
   checkLeave,
   checkManage,
   checkNewGroup,
-  checkPin,
+  updatePins,
   checkRemove,
   checkSend,
   checkSettings,
@@ -314,7 +316,7 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
         if (Object.keys(clean).length > 0) patchGroup(groupId, clean)
       }),
 
-    sendMessage: (actor, groupId, text) =>
+    sendMessage: (actor, groupId, text, context) =>
       mutate(() => {
         const clean = checkSend(
           findMember(groupId, actor.uid),
@@ -322,8 +324,13 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
           text,
           clock(),
         )
+        const member = findMember(groupId, actor.uid)
+        const id = context?.id ?? `${groupId}-baru-${nextId++}`
+        if (messagesOf(groupId).some((m) => m.id === id)) return id
         const message: TextMessage = {
-          id: `${groupId}-baru-${nextId++}`,
+          id,
+          senderDisplayName: member?.displayName,
+          senderPhotoURL: member?.photoURL,
           type: 'text',
           senderId: actor.uid,
           text: clean,
@@ -338,8 +345,9 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
     deleteMessage: (actor, groupId, messageId) =>
       mutate(() => {
         const message = messagesOf(groupId).find((m) => m.id === messageId) ?? null
-        checkDelete(actor.uid, roleOf(groupId, actor.uid), message)
+        checkModeration(roleOf(groupId, actor.uid), message)
         patchMessage(groupId, messageId, {
+          pinned: false,
           deletedAt: stamp(),
           deletedBy: actor.uid,
           ...(message?.type === 'text' ? { text: '' } : {}),
@@ -349,7 +357,14 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
     setPinned: (actor, groupId, messageId, pinned) =>
       mutate(() => {
         const message = messagesOf(groupId).find((m) => m.id === messageId) ?? null
-        checkPin(roleOf(groupId, actor.uid), message)
+        checkModeration(roleOf(groupId, actor.uid), message)
+        updatePins(
+          messagesOf(groupId)
+            .filter((m) => m.pinned)
+            .map((m) => m.id),
+          messageId,
+          pinned,
+        )
         patchMessage(groupId, messageId, { pinned })
       }),
 
@@ -392,7 +407,29 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
         onError,
       ),
 
-    watchMessages: (groupId, count, next, onError) =>
-      watch(() => messagesOf(groupId).slice(-count), next, onError),
+    watchNote: (groupId, next, error) => watch(() => data.notes[groupId] ?? null, next, error),
+    watchPins: (id, mode, next, error) =>
+      watch(
+        () =>
+          messagesOf(id).filter(
+            (m) => m.pinned && !m.deletedAt && (m.audience === 'all' || m.audience === mode),
+          ),
+        next,
+        error,
+      ),
+    watchMessages: (id, { mode, before }, next, error) =>
+      watch(
+        () =>
+          messagesOf(id)
+            .filter(
+              (m) =>
+                (m.audience === 'all' || m.audience === mode) &&
+                (!before || compareMessages(m, before) < 0),
+            )
+            .sort(compareMessages)
+            .slice(-MESSAGE_PAGE_SIZE),
+        next,
+        error,
+      ),
   }
 }
