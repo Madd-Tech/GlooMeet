@@ -34,6 +34,7 @@ import Notifikasi from './pages/lainnya/Notifikasi'
 import Pengaturan from './pages/lainnya/Pengaturan'
 import HubungkanGoogle from './pages/lainnya/HubungkanGoogle'
 import Moderasi from './pages/lainnya/Moderasi'
+import TinjauLaporan from './pages/lainnya/moderasi/TinjauLaporan'
 import Tentang from './pages/lainnya/Tentang'
 import Syarat from './pages/lainnya/Syarat'
 import Privasi from './pages/lainnya/Privasi'
@@ -151,6 +152,7 @@ export const router = createBrowserRouter([
               { path: 'pengaturan', element: <Pengaturan /> },
               { path: 'pengaturan/google', element: <HubungkanGoogle /> },
               { path: 'moderasi', element: <Moderasi /> },
+              { path: 'moderasi/:laporanId', element: <TinjauLaporan /> },
               { path: 'tentang', element: <Tentang /> },
             ],
           },
