@@ -12,19 +12,30 @@ export interface Session {
   parent: SessionParent
   title: string
   startAt: Timestamp
+  /** startAt ditambah durationMinutes. */
+  endAt: Timestamp
+  status: 'scheduled' | 'cancelled'
+  topic: string
   /** 30–180 menit. */
   durationMinutes: number
   meetingLink?: string
-  meetingLinkSource: MeetingLinkSource
-  /** Ada jika link dibuat lewat Google Calendar milik host. */
+  /** Hanya server boleh menetapkan 'google_meet'. */
+  meetingLinkSource?: MeetingLinkSource
+  meetStatus: 'none' | 'creating' | 'ready' | 'failed'
+  /** Hanya ditulis server melalui Google Calendar milik host. */
   calendarEventId?: string
   hostId: string
+  hostDisplayName: string
+  /** Maksimal dua penandaan oleh host. */
+  manualMarkCount: number
+  announcementMessageId?: string
   /** Minimal 2. Sesi dihitung sah bila peserta hadir ≥ nilai ini. */
   minParticipants: number
   /** Tidak boleh melebihi kapasitas grup. */
   maxParticipants: number
-  /** uid → status. */
-  rsvp: Record<string, RsvpStatus>
+  /** Kedua daftar saling lepas, masing-masing maksimal 100 UID. */
+  goingUids: string[]
+  notGoingUids: string[]
   createdAt: Timestamp
 }
 
@@ -33,12 +44,15 @@ export type CheckInMethod = 'button' | 'manual'
 /** Dokumen `sessions/{sessionId}/attendance/{uid}`. */
 export interface Attendance {
   uid: string
+  displayName: string
   /** Wajib serverTimestamp(), jangan waktu perangkat. */
   checkedInAt: Timestamp
   /** 'manual' = di-check-in-kan host lewat layar Check-in anggota. */
   method: CheckInMethod
-  /** uid peserta lain yang mengonfirmasi kehadiran orang ini. */
+  /** UID peserta lain yang dikonfirmasi oleh pemilik dokumen ini. */
   confirmedUids: string[]
-  /** Ditentukan server setelah sesi selesai; dasar statistik & afinitas. */
-  isValid: boolean
+  confirmedAt?: Timestamp
+  topicFeedback?: 'yes' | 'no'
+  /** Hanya ditulis server. Klien menghitung hasil saat membaca. */
+  isValid?: boolean
 }

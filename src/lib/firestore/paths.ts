@@ -43,6 +43,7 @@ export const COLLECTIONS = {
   chats: 'chats',
   chatRequests: 'chatRequests',
   sessions: 'sessions',
+  googleTokens: 'googleTokens',
   attendance: 'attendance', // sub: sessions/{sessionId}/attendance
   userStats: 'userStats',
   affinities: 'affinities',
@@ -127,6 +128,11 @@ export const sessionAttendanceCol = (sessionId: string) =>
   collection(db, C.sessions, sessionId, C.attendance).withConverter(converter<Attendance>())
 export const sessionAttendance = (sessionId: string, uid: string) =>
   doc(db, C.sessions, sessionId, C.attendance, uid).withConverter(converter<Attendance>())
+
+export const sessions = sessionsCol
+export const session = sessionDoc
+/** Lokasi token khusus server. Klien tidak membaca atau menulis token. */
+export const googleTokens = (uid: string) => doc(db, C.googleTokens, uid)
 
 // Stats & afinitas
 export const affinityDoc = (uidA: string, uidB: string) =>
