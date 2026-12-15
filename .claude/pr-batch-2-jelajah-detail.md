@@ -81,5 +81,3 @@ Branch `batch-2-grup`, lanjutan PR #10 (fondasi data grup, sudah di-merge). Foku
 - [ ] Batch 5 (A): notifikasi permintaan bergabung.
 - [ ] Prompt 2.6: aktifkan "Laporkan grup".
 - [ ] Mock user di `features/auth/mockUsers.ts` punya minat di luar daftar tag (mis. "Kalkulus", "Pemrograman"); dibiarkan karena milik Batch 1.
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
