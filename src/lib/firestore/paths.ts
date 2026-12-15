@@ -105,6 +105,9 @@ export const groupBan = (groupId: string, uid: string) =>
 /** Catatan tersemat grup, hanya untuk anggota. */
 export const groupNoteDoc = (groupId: string) =>
   doc(db, C.groups, groupId, C.meta, 'note').withConverter(converter<GroupNote>())
+/** Hanya ID untuk menjaga batas global secara atomik. Isi tetap difilter melalui audience. */
+export const groupPinsDoc = (groupId: string) =>
+  doc(db, C.groups, groupId, C.meta, 'pins').withConverter(converter<{ ids: string[] }>())
 export const groupCreateQuotaDoc = (uid: string) =>
   doc(db, C.groupCreateQuotas, uid).withConverter(converter<GroupCreateQuota>())
 

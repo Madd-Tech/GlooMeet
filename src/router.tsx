@@ -89,6 +89,13 @@ export const router = createBrowserRouter([
         ],
       },
       {
+        element: <FullScreenLayout chat />,
+        children: [{
+          element: <AuthGuard kind="app" />,
+          children: [{ path: 'grup/:grupId/chat', element: <ChatGrup /> }],
+        }],
+      },
+      {
         element: <FullScreenLayout />,
         children: [
           // Dokumen legal, dibuka dari Daftar
@@ -98,7 +105,6 @@ export const router = createBrowserRouter([
             element: <AuthGuard kind="app" />,
             children: [
               // Percakapan
-              { path: 'grup/:grupId/chat', element: <ChatGrup /> },
               { path: 'pesan/:chatId', element: <ChatPribadi /> },
               // Belajar & sesi yang butuh fokus penuh
               { path: 'belajar/pelajaran/:pelajaranId', element: <Pelajaran /> },
