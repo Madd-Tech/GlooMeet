@@ -67,6 +67,9 @@ export interface GroupNote {
 /** Dokumen `groups/{groupId}/bans/{uid}`: user yang dikeluarkan dan tidak boleh bergabung lagi. */
 export interface GroupBan {
   uid: string
+  /** Salinan identitas sebelum anggota dikeluarkan. Data lama bisa belum memilikinya. */
+  displayName?: string
+  photoURL?: string
   /** uid admin/pemilik yang mengeluarkan. */
   bannedBy: string
   reason?: string
