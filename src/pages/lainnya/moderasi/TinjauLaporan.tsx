@@ -109,6 +109,10 @@ function ReportBody({ report }: { report: ReportDoc }) {
       {report.reportedUid && <AboutReported report={report} uid={report.reportedUid} />}
       {report.actions && report.actions.length > 0 && <ActionLog actions={report.actions} />}
       {!closed && <DecisionForm report={report} />}
+      {/* Selalu terpasang supaya pembaca layar mengumumkan hasil saat form tertutup. */}
+      <p role="status" className="m-0 text-small font-medium empty:hidden">
+        {closed && report.decision ? outcomeText(report.decision) : ''}
+      </p>
     </>
   )
 }
@@ -231,6 +235,12 @@ const ACTION_TEXT: Record<ReportDecision['action'], string> = {
   dismiss: 'Laporan ditolak',
   delete_message: 'Pesan dihapus',
   sanction: 'Sanksi',
+}
+
+function outcomeText(decision: ReportDecision): string {
+  return decision.action === 'sanction' && decision.level
+    ? `Laporan selesai: ${LEVEL_LABELS[decision.level]} diterapkan.`
+    : 'Laporan ditolak dan ditutup.'
 }
 
 function ActionLog({ actions }: { actions: ReportDecision[] }) {
