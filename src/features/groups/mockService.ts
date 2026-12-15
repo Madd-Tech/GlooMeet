@@ -1,7 +1,7 @@
 import { Timestamp } from 'firebase/firestore'
 import type { GroupCreateQuota, Sanction, TextMessage } from '../../types'
-import { GroupError } from './errors'
-import { canSeeGroup, nextQuota, type GroupViewer } from './groupRules'
+import { GroupError } from './groupErrors'
+import { canSeeGroup, nextQuota, pickSimilarGroups, type GroupViewer } from './groupRules'
 import { createMockDataset, type MockDataset } from './mockData'
 import {
   checkAccept,
@@ -128,7 +128,9 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
       const pageSize = opts.pageSize ?? DEFAULT_PAGE_SIZE
       let list = visibleGroups(viewer)
       if (opts.topic) list = list.filter((g) => g.topic === opts.topic)
-      if (opts.level) list = list.filter((g) => g.targetLevel === opts.level)
+      if (opts.level) {
+        list = list.filter((g) => g.targetLevel === opts.level || g.targetLevel === 'mixed')
+      }
       const start = opts.cursor ? list.findIndex((g) => g.id === opts.cursor) + 1 : 0
       const page = list.slice(start, start + pageSize)
       return {
@@ -145,10 +147,9 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
         .slice(0, 10)
     },
 
-    async findSimilarGroups(viewer, topic) {
+    async findSimilarGroups(viewer, topic, level) {
       await wait()
-      const clean = topic.trim()
-      return clean ? visibleGroups(viewer).filter((g) => g.topic === clean).slice(0, 5) : []
+      return pickSimilarGroups(visibleGroups(viewer), topic, level, clock())
     },
 
     async getGroup(groupId) {
@@ -160,7 +161,7 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
       mutate(() => {
         const now = clock()
         const quota = quotas.get(actor.uid) ?? null
-        const clean = checkNewGroup(actor, input, quota, now)
+        const clean = checkNewGroup(actor, input, quota, sanctionOf(actor.uid), now)
         const id = `g-baru-${nextId++}`
         data.groups = [
           ...data.groups,
@@ -173,7 +174,9 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
             createdAt: stamp(),
           },
         ]
-        data.members[id] = [{ ...memberFromActor(actor, 'owner'), id: actor.uid, joinedAt: stamp() }]
+        data.members[id] = [
+          { ...memberFromActor(actor, 'owner'), id: actor.uid, joinedAt: stamp() },
+        ]
         quotas.set(actor.uid, nextQuota(quota, now))
         return id
       }),
@@ -213,6 +216,7 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
           'private',
         )
         if (findRequest(groupId, actor.uid)?.status === 'pending') return
+        // TODO(Batch 5, A): kirim notifikasi "permintaan bergabung baru" ke pemilik dan admin grup.
         const { displayName, photoURL, accountMode } = memberFromActor(actor, 'member')
         data.joinRequests[groupId] = [
           ...requestsOf(groupId).filter((r) => r.uid !== actor.uid),
@@ -265,7 +269,8 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
     rejectJoinRequest: (actor, groupId, uid) =>
       mutate(() => {
         checkManage(roleOf(groupId, actor.uid))
-        if (findRequest(groupId, uid)?.status !== 'pending') throw new GroupError('request_not_found')
+        if (findRequest(groupId, uid)?.status !== 'pending')
+          throw new GroupError('request_not_found')
         patchRequest(groupId, uid, { status: 'rejected', decidedBy: actor.uid, decidedAt: stamp() })
       }),
 
@@ -285,7 +290,8 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
         checkRemove(roleOf(groupId, actor.uid), findMember(groupId, uid))
         data.members[groupId] = membersOf(groupId).filter((m) => m.uid !== uid)
         patchGroup(groupId, { memberCount: Math.max(0, group.memberCount - 1) })
-        if (opts.ban && !bansOf(groupId).includes(uid)) data.bans[groupId] = [...bansOf(groupId), uid]
+        if (opts.ban && !bansOf(groupId).includes(uid))
+          data.bans[groupId] = [...bansOf(groupId), uid]
       }),
 
     setMemberRole: (actor, groupId, uid, role) =>
@@ -310,7 +316,12 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
 
     sendMessage: (actor, groupId, text) =>
       mutate(() => {
-        const clean = checkSend(findMember(groupId, actor.uid), sanctionOf(actor.uid), text, clock())
+        const clean = checkSend(
+          findMember(groupId, actor.uid),
+          sanctionOf(actor.uid),
+          text,
+          clock(),
+        )
         const message: TextMessage = {
           id: `${groupId}-baru-${nextId++}`,
           type: 'text',
@@ -356,6 +367,16 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
 
     watchJoinRequest: (groupId, uid, next, onError) =>
       watch(() => findRequest(groupId, uid), next, onError),
+
+    watchCreateBlockers: (uid, next, onError) =>
+      watch(() => ({ quota: quotas.get(uid) ?? null, sanction: sanctionOf(uid) }), next, onError),
+
+    watchJoinBlockers: (groupId, uid, next, onError) =>
+      watch(
+        () => ({ isBanned: bansOf(groupId).includes(uid), sanction: sanctionOf(uid) }),
+        next,
+        onError,
+      ),
 
     watchPendingJoinRequests: (groupId, next, onError) =>
       watch(() => requestsOf(groupId).filter((r) => r.status === 'pending'), next, onError),

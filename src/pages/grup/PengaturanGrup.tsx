@@ -6,9 +6,7 @@ export default function PengaturanGrup() {
       title="Pengaturan grup"
       route="/grup/:grupId/pengaturan"
       desc="Pengaturan grup untuk admin: anggota, privasi, kapasitas."
-      links={[
-        { label: "Kembali ke chat grup", to: '/grup/contoh/chat' },
-      ]}
+      links={[{ label: 'Kembali ke chat grup', to: '/grup/contoh/chat' }]}
     />
   )
 }

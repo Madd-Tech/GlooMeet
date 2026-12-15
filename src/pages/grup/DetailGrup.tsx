@@ -1,14 +1,8 @@
-import Placeholder from '../../components/Placeholder'
+import { useParams } from 'react-router-dom'
+import { GroupDetailPane } from './components/GroupDetailPane'
 
+/** Detail Grup (/grup/:grupId). Di tablet/desktop isi yang sama juga tampil di panel kanan Jelajah. */
 export default function DetailGrup() {
-  return (
-    <Placeholder
-      title="Detail grup"
-      route="/grup/:grupId"
-      desc="Info grup publik/privat, sesi mendatang, tombol gabung."
-      links={[
-        { label: "Buka chat grup", to: '/grup/contoh/chat' },
-      ]}
-    />
-  )
+  const { grupId = '' } = useParams()
+  return <GroupDetailPane key={grupId} groupId={grupId} />
 }

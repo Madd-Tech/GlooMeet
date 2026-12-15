@@ -35,8 +35,8 @@ import {
   sanctionDoc,
 } from '../../lib/firestore/paths'
 import type { GroupMember, Message } from '../../types'
-import { GroupError } from './errors'
-import { canSeeGroup, nextQuota, type GroupViewer } from './groupRules'
+import { GroupError } from './groupErrors'
+import { canSeeGroup, nextQuota, pickSimilarGroups, type GroupViewer } from './groupRules'
 import {
   checkAccept,
   checkChangeRole,
@@ -53,7 +53,14 @@ import {
   checkTransfer,
   memberFromActor,
 } from './serviceGuards'
-import type { GroupsService, Membership, MessageDoc, OnError } from './types'
+import type {
+  CreateBlockers,
+  GroupsService,
+  JoinBlockers,
+  Membership,
+  MessageDoc,
+  OnError,
+} from './types'
 
 const DEFAULT_PAGE_SIZE = 20
 
@@ -110,7 +117,13 @@ export const firestoreGroupsService: GroupsService = {
     const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE
     const constraints = viewerConstraints(viewer)
     if (options.topic) constraints.push(where('topic', '==', options.topic))
-    if (options.level) constraints.push(where('targetLevel', '==', options.level))
+    if (options.level) {
+      constraints.push(
+        options.level === 'mixed'
+          ? where('targetLevel', '==', 'mixed')
+          : where('targetLevel', 'in', [options.level, 'mixed']),
+      )
+    }
     constraints.push(orderBy('lastActivityAt', 'desc'))
     if (options.cursor) {
       const after = await getDoc(groupDoc(options.cursor))
@@ -140,13 +153,24 @@ export const firestoreGroupsService: GroupsService = {
     return groups.filter((g) => canSeeGroup(viewer, g) && g.memberCount < g.capacity)
   },
 
-  async findSimilarGroups(viewer, topic) {
+  async findSimilarGroups(viewer, topic, level) {
     const clean = topic.trim()
     if (!clean) return []
+    // Jenjang dan batas 30 hari disaring di klien supaya cukup satu indeks (topic + lastActivityAt).
     const groups = await docsOf(
-      query(groupsCol(), ...viewerConstraints(viewer), where('topic', '==', clean), limit(5)),
+      query(
+        groupsCol(),
+        ...viewerConstraints(viewer),
+        where('topic', '==', clean),
+        orderBy('lastActivityAt', 'desc'),
+        limit(20),
+      ),
     )
-    return groups.filter((g) => canSeeGroup(viewer, g))
+    return pickSimilarGroups(
+      groups.filter((g) => canSeeGroup(viewer, g)),
+      clean,
+      level,
+    )
   },
 
   async getGroup(groupId) {
@@ -156,10 +180,14 @@ export const firestoreGroupsService: GroupsService = {
   async createGroup(actor, data) {
     const ref = doc(groupsCol())
     await runTransaction(db, async (tx) => {
-      const quota = dataOf(await tx.get(groupCreateQuotaDoc(actor.uid)))
+      const [quotaSnap, sanctionSnap] = await Promise.all([
+        tx.get(groupCreateQuotaDoc(actor.uid)),
+        tx.get(sanctionDoc(actor.uid)),
+      ])
+      const quota = dataOf(quotaSnap)
       // Jam perangkat hanya untuk cek awal; rules memeriksa ulang dengan request.time.
       const now = Date.now()
-      const clean = checkNewGroup(actor, data, quota, now)
+      const clean = checkNewGroup(actor, data, quota, dataOf(sanctionSnap), now)
       tx.set(ref, {
         ...clean,
         id: ref.id,
@@ -228,6 +256,7 @@ export const firestoreGroupsService: GroupsService = {
         'private',
       )
       if (dataOf(request)?.status === 'pending') return
+      // TODO(Batch 5, A): kirim notifikasi "permintaan bergabung baru" ke pemilik dan admin grup.
       const { displayName, photoURL, accountMode } = memberFromActor(actor, 'member')
       tx.set(groupJoinRequest(groupId, actor.uid), {
         id: actor.uid,
@@ -423,11 +452,66 @@ export const firestoreGroupsService: GroupsService = {
   watchMembers: (groupId, next, onError) =>
     watchQuery(query(groupMembers(groupId), orderBy('joinedAt')), next, onError),
 
-  watchMember: (groupId, uid, next, onError) =>
-    watchDoc(groupMember(groupId, uid), next, onError),
+  watchMember: (groupId, uid, next, onError) => watchDoc(groupMember(groupId, uid), next, onError),
 
   watchJoinRequest: (groupId, uid, next, onError) =>
     watchDoc(groupJoinRequest(groupId, uid), next, onError),
+
+  watchCreateBlockers: (uid, next, onError) => {
+    let quota: CreateBlockers['quota'] | undefined
+    let sanction: CreateBlockers['sanction'] | undefined
+    const emit = () => {
+      if (quota !== undefined && sanction !== undefined) next({ quota, sanction })
+    }
+    const stopQuota = watchDoc(
+      groupCreateQuotaDoc(uid),
+      (value) => {
+        quota = value
+        emit()
+      },
+      onError,
+    )
+    const stopSanction = watchDoc(
+      sanctionDoc(uid),
+      (value) => {
+        sanction = value
+        emit()
+      },
+      onError,
+    )
+    return () => {
+      stopQuota()
+      stopSanction()
+    }
+  },
+
+  watchJoinBlockers: (groupId, uid, next, onError) => {
+    let isBanned: boolean | undefined
+    let sanction: JoinBlockers['sanction'] | undefined
+    const emit = () => {
+      if (isBanned !== undefined && sanction !== undefined) next({ isBanned, sanction })
+    }
+    const stopBan = watchDoc(
+      groupBan(groupId, uid),
+      (ban) => {
+        isBanned = ban !== null
+        emit()
+      },
+      onError,
+    )
+    const stopSanction = watchDoc(
+      sanctionDoc(uid),
+      (value) => {
+        sanction = value
+        emit()
+      },
+      onError,
+    )
+    return () => {
+      stopBan()
+      stopSanction()
+    }
+  },
 
   watchPendingJoinRequests: (groupId, next, onError) =>
     watchQuery(
@@ -456,4 +540,3 @@ export const firestoreGroupsService: GroupsService = {
       onError,
     ),
 }
-

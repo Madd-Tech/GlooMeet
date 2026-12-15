@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
+import type { GroupTargetLevel } from '../../types'
 import { useAuth } from '../auth'
-import { GroupError } from './errors'
+import { GroupError } from './groupErrors'
 import { groupViewer, type GroupViewer } from './groupRules'
 import { groupsService } from './service'
 import type {
@@ -19,7 +20,8 @@ export interface GroupActions {
   listGroups(options?: ListGroupsOptions): Promise<GroupPage>
   /** Rekomendasi dari minat di profil user aktif. */
   listRecommendedGroups(): Promise<GroupDoc[]>
-  findSimilarGroups(topic: string): Promise<GroupDoc[]>
+  /** Grup aktif dengan topik dan jenjang yang sama, maks. 3. */
+  findSimilarGroups(topic: string, level: GroupTargetLevel): Promise<GroupDoc[]>
   getGroup(groupId: string): Promise<GroupDoc | null>
   createGroup(data: NewGroup): Promise<string>
   joinPublicGroup(groupId: string): Promise<void>
@@ -67,7 +69,7 @@ export function useGroupActions(): GroupActions {
       viewer,
       listGroups: (options) => s.listGroups(viewer, options),
       listRecommendedGroups: () => s.listRecommendedGroups(viewer, profile?.interests ?? []),
-      findSimilarGroups: (topic) => s.findSimilarGroups(viewer, topic),
+      findSimilarGroups: (topic, level) => s.findSimilarGroups(viewer, topic, level),
       getGroup: (groupId) => s.getGroup(groupId),
       createGroup: async (data) => s.createGroup(actor(), data),
       joinPublicGroup: async (groupId) => s.joinPublicGroup(actor(), groupId),

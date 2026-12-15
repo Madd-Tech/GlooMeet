@@ -7,8 +7,9 @@ import type {
   GroupRole,
   Sanction,
 } from '../../types'
-import { GroupError } from './errors'
+import { GroupError } from './groupErrors'
 import {
+  activeSanction,
   canChangeRole,
   canCreateGroupToday,
   canCreateStudentOnlyGroup,
@@ -28,9 +29,9 @@ import type { GroupActor, GroupSettingsUpdate, NewGroup } from './types'
  * melempar `GroupError` bila ditolak.
  */
 
-export const NAME_MAX = 60
+export const NAME_MAX = 40
 export const TOPIC_MAX = 40
-export const DESCRIPTION_MAX = 500
+export const DESCRIPTION_MAX = 300
 export const JOIN_MESSAGE_MAX = 200
 export const MESSAGE_MAX = 2000
 
@@ -55,11 +56,14 @@ export function checkNewGroup(
   actor: GroupActor,
   data: NewGroup,
   quota: GroupCreateQuota | null,
+  sanction: Pick<Sanction, 'level' | 'until'> | null,
   now: DateInput,
 ): NewGroup {
   requireProfile(actor)
+  if (activeSanction(sanction, now) !== null) throw new GroupError('sanctioned')
   if (!canCreateGroupToday(quota, now)) throw new GroupError('quota_exceeded')
-  if (data.studentOnly && !canCreateStudentOnlyGroup(actor.viewer)) throw new GroupError('forbidden')
+  if (data.studentOnly && !canCreateStudentOnlyGroup(actor.viewer))
+    throw new GroupError('forbidden')
   if (!isValidCapacity(data.capacity, 1)) throw new GroupError('invalid_capacity')
   if (data.visibility !== 'public' && data.visibility !== 'private') {
     throw new GroupError('invalid_input')
@@ -130,7 +134,10 @@ export function checkLeave(member: Pick<GroupMember, 'role'> | null): void {
   if (member.role === 'owner') throw new GroupError('owner_must_transfer')
 }
 
-export function checkRemove(actorRole: GroupRole | null, target: Pick<GroupMember, 'role'> | null): void {
+export function checkRemove(
+  actorRole: GroupRole | null,
+  target: Pick<GroupMember, 'role'> | null,
+): void {
   if (!target) throw new GroupError('not_member')
   if (!canRemoveMember(actorRole, target.role)) throw new GroupError('forbidden')
 }

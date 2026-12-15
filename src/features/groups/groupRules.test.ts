@@ -12,9 +12,11 @@ import {
   canSeeGroup,
   canSendMessage,
   canTransferOwnership,
+  createGroupBlock,
   groupViewer,
   isValidCapacity,
   nextQuota,
+  pickSimilarGroups,
   type GroupViewer,
 } from './groupRules'
 
@@ -120,13 +122,21 @@ describe('canJoinGroup', () => {
     const now = wib('2026-03-10T12:00')
     const until = ts(wib('2026-03-11T12:00'))
     expect(
-      canJoinGroup(adult, group('public'), { ...base, now, sanction: { level: 'suspend_7d', until } }),
+      canJoinGroup(adult, group('public'), {
+        ...base,
+        now,
+        sanction: { level: 'suspend_7d', until },
+      }),
     ).toBe('sanctioned')
     expect(canJoinGroup(adult, group('public'), { ...base, now, sanction: { level: 'ban' } })).toBe(
       'sanctioned',
     )
     expect(
-      canJoinGroup(adult, group('public'), { ...base, now, sanction: { level: 'mute_24h', until } }),
+      canJoinGroup(adult, group('public'), {
+        ...base,
+        now,
+        sanction: { level: 'mute_24h', until },
+      }),
     ).toBe('ok')
   })
 
@@ -278,5 +288,73 @@ describe('canSendMessage', () => {
 
   it('bisu yang baru saja berakhir', () => {
     expect(canSendMessage(member, { level: 'mute_24h', until: ts(now) }, now)).toBe(true)
+  })
+})
+
+describe('pickSimilarGroups', () => {
+  const at = wib('2026-03-10T12:00')
+  const daysAgo = (n: number) =>
+    ({
+      toDate: () => new Date(at.getTime() - n * 86_400_000),
+    }) as unknown as Group['lastActivityAt']
+  const g = (id: string, topic: string, targetLevel: Group['targetLevel'], days: number) => ({
+    id,
+    topic,
+    targetLevel,
+    lastActivityAt: daysAgo(days),
+  })
+  const list = [
+    g('lama', 'Fisika', 'university', 40),
+    g('campuran', 'Fisika', 'mixed', 3),
+    g('sma', 'Fisika', 'sma_smk', 1),
+    g('kuliah-1', 'Fisika', 'university', 5),
+    g('kuliah-2', 'Fisika', 'university', 2),
+    g('kuliah-3', 'Fisika', 'university', 10),
+    g('kimia', 'Kimia', 'university', 1),
+  ]
+
+  it('topik dan jenjang sama, Campuran ikut, urut terbaru, maks. 3', () => {
+    expect(pickSimilarGroups(list, 'Fisika', 'university', at).map((x) => x.id)).toEqual([
+      'kuliah-2',
+      'campuran',
+      'kuliah-1',
+    ])
+  })
+
+  it('grup tanpa aktivitas 30 hari tidak dianggap aktif', () => {
+    expect(pickSimilarGroups([list[0]], 'Fisika', 'university', at)).toEqual([])
+  })
+
+  it('jenjang Campuran cocok dengan semua jenjang', () => {
+    expect(pickSimilarGroups(list, 'Fisika', 'mixed', at)).toHaveLength(3)
+  })
+
+  it('topik kosong tidak mencari apa pun', () => {
+    expect(pickSimilarGroups(list, '  ', 'university', at)).toEqual([])
+  })
+})
+
+describe('createGroupBlock', () => {
+  const at = wib('2026-03-10T12:00')
+  const today = { day: '2026-03-10', count: 3 }
+
+  it('boleh membuat bila profil lengkap, tanpa sanksi, kuota tersisa', () => {
+    expect(createGroupBlock(adult, { day: '2026-03-10', count: 2 }, null, at)).toBeNull()
+  })
+
+  it('mode terbatas dan belum onboarding ditolak', () => {
+    expect(createGroupBlock(limited, null, null, at)).toBe('limited_mode')
+    expect(createGroupBlock(noProfile, null, null, at)).toBe('limited_mode')
+  })
+
+  it('sanksi aktif apa pun ditolak, peringatan tidak', () => {
+    const until = ts(wib('2026-03-11T00:00'))
+    expect(createGroupBlock(adult, null, { level: 'mute_24h', until }, at)).toBe('sanctioned')
+    expect(createGroupBlock(adult, null, { level: 'warning' }, at)).toBeNull()
+  })
+
+  it('3 grup hari ini habis; kuota kemarin tidak dihitung', () => {
+    expect(createGroupBlock(student, today, null, at)).toBe('quota_exceeded')
+    expect(createGroupBlock(student, { ...today, day: '2026-03-09' }, null, at)).toBeNull()
   })
 })

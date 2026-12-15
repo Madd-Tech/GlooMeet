@@ -124,7 +124,8 @@ export const router = createBrowserRouter([
               { path: 'profil', element: <Profil /> },
               // Grup (Jelajah dan Detail juga terbuka di mode terbatas)
               { path: 'grup', element: <JelajahGrup />, handle: { ...limited, ...wide } },
-              { path: 'grup/baru', element: <BuatGrup /> },
+              // Terbuka untuk mode terbatas supaya halaman sendiri yang mengarahkan ke Jelajah dengan pesan.
+              { path: 'grup/baru', element: <BuatGrup />, handle: limited },
               { path: 'grup/:grupId', element: <DetailGrup />, handle: limited },
               { path: 'grup/:grupId/utas/:utasId', element: <UtasGrup /> },
               { path: 'grup/:grupId/pengaturan', element: <PengaturanGrup /> },
