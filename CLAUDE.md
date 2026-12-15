@@ -73,3 +73,11 @@ npm run check      # typecheck + lint + test + build; wajib lolos sebelum membuk
 - Kalau data/fitur dari batch lain belum siap, pakai **data dummy** di dalam batchmu (mis. `src/pages/<area>/dummy.ts`) yang mengikuti tipe di `src/types`, supaya penggantian ke Firestore cukup mengganti sumber data.
 - Sebelum PR: `npm run check` lolos, cek layar di mode terang dan gelap, cek dengan keyboard.
 - Deskripsi PR: apa yang dibuat, keputusan yang diambil, perbedaan dari prototipe, dan TODO.
+
+## Asisten AI (Claude Code dan sejenisnya)
+
+Berlaku untuk semua kontributor yang memakai asisten AI di repo ini.
+
+- **Tanpa atribusi AI.** Jangan menambahkan baris `Co-Authored-By: Claude ...` (atau asisten lain) di pesan commit, dan jangan menambahkan footer "Generated with Claude Code" di deskripsi PR. Atribusi semacam ini membuat asisten muncul di daftar kontributor GitHub. `.claude/settings.json` sudah mematikannya; jangan diubah.
+- **Asisten hanya membuat branch dan commit lokal.** Push, membuka PR, dan merge selalu dilakukan oleh kontributor sendiri. Asisten cukup menuliskan perintah `git push` dan menyiapkan draf deskripsi PR.
+- Sebelum push, cek pesan commit dengan `git log origin/Madd..HEAD --format=%B`; kalau masih ada baris atribusi, perbaiki dulu.
