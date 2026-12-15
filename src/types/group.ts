@@ -64,6 +64,16 @@ export interface GroupNote {
   updatedAt: Timestamp
 }
 
+/**
+ * Dokumen `groups/{groupId}/meta/memberChange`: anggota yang terakhir bergabung atau keluar.
+ * Ditulis di batch yang sama dengan perubahan `memberCount`, supaya rules bisa memastikan
+ * jumlah anggota hanya berubah bersama dokumen anggotanya. Hanya terbaca anggota.
+ */
+export interface GroupMemberChange {
+  uid: string
+  at: Timestamp
+}
+
 /** Dokumen `groups/{groupId}/bans/{uid}`: user yang dikeluarkan dan tidak boleh bergabung lagi. */
 export interface GroupBan {
   uid: string

@@ -13,6 +13,7 @@ import type {
   GroupCreateQuota,
   GroupJoinRequest,
   GroupMember,
+  GroupMemberChange,
   GroupNote,
   Lesson,
   LearningPath,
@@ -110,6 +111,9 @@ export const groupNoteDoc = (groupId: string) =>
 /** Hanya ID untuk menjaga batas global secara atomik. Isi tetap difilter melalui audience. */
 export const groupPinsDoc = (groupId: string) =>
   doc(db, C.groups, groupId, C.meta, 'pins').withConverter(converter<{ ids: string[] }>())
+/** Penanda perubahan anggota untuk rules `memberCount`. Ditulis bersama join/keluar. */
+export const groupMemberChangeDoc = (groupId: string) =>
+  doc(db, C.groups, groupId, C.meta, 'memberChange').withConverter(converter<GroupMemberChange>())
 export const groupCreateQuotaDoc = (uid: string) =>
   doc(db, C.groupCreateQuotas, uid).withConverter(converter<GroupCreateQuota>())
 
