@@ -26,6 +26,7 @@ const MESSAGES: Record<GroupErrorCode, string> = {
   forbidden: 'Kamu tidak punya izin untuk melakukan ini.',
   invalid_input: 'Ada isian yang belum sesuai. Cek lagi, ya.',
   invalid_capacity: 'Kapasitas harus 2–100 orang dan tidak kurang dari jumlah anggota.',
+  note_too_long: 'Catatan grup maksimal 500 kata.',
   quota_exceeded: 'Kamu sudah membuat 3 grup hari ini. Coba lagi besok.',
   owner_must_transfer: 'Pindahkan kepemilikan grup ke anggota lain sebelum keluar.',
   request_not_found: 'Permintaan bergabung tidak ditemukan atau sudah diproses.',

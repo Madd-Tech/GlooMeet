@@ -1,6 +1,7 @@
 import { Timestamp } from 'firebase/firestore'
 import type {
   AccountMode,
+  GroupBan,
   GroupJoinRequest,
   GroupNote,
   GroupRole,
@@ -18,7 +19,7 @@ import type { GroupDoc, GroupJoinRequestDoc, GroupMemberDoc, MessageDoc } from '
  * Yang bisa dicoba:
  * - Rizky (dewasa): pemilik "Basis Data Kelas Malam", anggota "React Dasar Bareng" (privat),
  *   belum anggota "Statistika untuk Skripsi" (gabung) dan "IELTS Speaking Club" (minta gabung).
- * - Nabila (pelajar): anggota "Pejuang UTBK Saintek 2027", bisa gabung ke grup khusus pelajar.
+ * - Nabila (pelajar): anggota "Pejuang UTBK Saintek 2027", admin "React Dasar Bareng".
  * - "Kalkulus 1 Intensif" penuh, "Akuntansi Pengantar" sepi (1 anggota, lama tidak aktif).
  */
 
@@ -61,8 +62,7 @@ export interface MockDataset {
   members: Record<string, GroupMemberDoc[]>
   /** groupId → permintaan bergabung. */
   joinRequests: Record<string, GroupJoinRequestDoc[]>
-  /** groupId → uid yang dikeluarkan permanen. */
-  bans: Record<string, string[]>
+  bans: Record<string, GroupBan[]>
   /** groupId → pesan, urut dari yang terlama. */
   messages: Record<string, MessageDoc[]>
   /** uid → sanksi. */
@@ -133,6 +133,7 @@ const SEEDS: GroupSeed[] = [
       [P.gita, 'owner'],
       [P.hana, 'admin'],
       [P.rizky, 'member'],
+      [P.nabila, 'admin'],
     ],
   },
   {
@@ -384,7 +385,16 @@ export function createMockDataset(now: number = Date.now()): MockDataset {
       'g-react-dasar': [pending(P.indra, 'Halo, aku lagi belajar React untuk tugas akhir.', 240)],
       'g-basis-data': [],
     },
-    bans: { 'g-basis-data': [P.nanda.uid] },
+    bans: {
+      'g-basis-data': [
+        {
+          uid: P.nanda.uid,
+          displayName: P.nanda.displayName,
+          bannedBy: P.ayu.uid,
+          createdAt: minutesAgo(now, 360),
+        },
+      ],
+    },
     messages: { 'g-utbk-saintek': utbk, 'g-basis-data': [...history, ...basisData] },
     sanctions: {},
   }

@@ -25,6 +25,7 @@ import { converter } from '../../lib/firestore/converter'
 import {
   COLLECTIONS,
   groupBan,
+  groupBans,
   groupCreateQuotaDoc,
   groupDoc,
   groupJoinRequest,
@@ -41,6 +42,7 @@ import {
 import type { GroupMember } from '../../types'
 import { MESSAGE_PAGE_SIZE, type ChatQuery } from './types'
 import { GroupError } from './groupErrors'
+import { cleanNote } from './groupSettings'
 import { canSeeGroup, nextQuota, pickSimilarGroups, type GroupViewer } from './groupRules'
 import {
   checkAccept,
@@ -404,6 +406,8 @@ export const firestoreGroupsService: GroupsService = {
           id: uid,
           uid,
           bannedBy: actor.uid,
+          displayName: dataOf(target)?.displayName,
+          photoURL: dataOf(target)?.photoURL,
           createdAt: serverTimestamp(),
         })
       }
@@ -434,13 +438,28 @@ export const firestoreGroupsService: GroupsService = {
     })
   },
 
-  async updateGroupSettings(actor, groupId, partial) {
+  async revokeBan(actor, groupId, uid) {
+    await runTransaction(db, async (tx) => {
+      const me = await tx.get(groupMember(groupId, actor.uid))
+      checkManage(dataOf(me)?.role ?? null)
+      tx.delete(groupBan(groupId, uid))
+    })
+  },
+
+  async updateGroupSettings(actor, groupId, partial, note) {
     await runTransaction(db, async (tx) => {
       const [group, me] = await Promise.all([
         tx.get(groupDoc(groupId)),
         tx.get(groupMember(groupId, actor.uid)),
       ])
       const clean = checkSettings(dataOf(me)?.role ?? null, dataOf(group), partial)
+      const text = cleanNote(note)
+      if (text !== undefined) {
+        const ref = groupNoteDoc(groupId)
+        if (text)
+          tx.set(ref, { id: ref.id, text, updatedBy: actor.uid, updatedAt: serverTimestamp() })
+        else tx.delete(ref)
+      }
       if (Object.keys(clean).length > 0) tx.update(groupDoc(groupId), clean)
     })
   },
@@ -563,6 +582,8 @@ export const firestoreGroupsService: GroupsService = {
     ),
 
   watchNote: (id, next, error) => watchDoc(groupNoteDoc(id), next, error),
+  watchBans: (id, next, error) =>
+    watchQuery(query(groupBans(id), orderBy('createdAt', 'desc')), next, error),
   watchPins: (id, mode, next, error) =>
     watchQuery(
       query(

@@ -1,5 +1,6 @@
 import type {
   AccountMode,
+  GroupBan,
   GroupNote,
   Group,
   GroupCreateQuota,
@@ -147,10 +148,12 @@ export interface GroupsService {
   ): Promise<void>
   /** Pemilik lama menjadi admin. */
   transferOwnership(actor: GroupActor, groupId: string, uid: string): Promise<void>
+  revokeBan(actor: GroupActor, groupId: string, uid: string): Promise<void>
   updateGroupSettings(
     actor: GroupActor,
     groupId: string,
     partial: GroupSettingsUpdate,
+    note?: string,
   ): Promise<void>
   /** Mengembalikan id pesan baru. */
   sendMessage(
@@ -211,6 +214,7 @@ export interface GroupsService {
     onError?: OnError,
   ): Unsubscribe
   watchNote(groupId: string, next: (note: GroupNote | null) => void, onError?: OnError): Unsubscribe
+  watchBans(groupId: string, next: (bans: GroupBan[]) => void, onError?: OnError): Unsubscribe
   watchPins(
     groupId: string,
     mode: AccountMode,
@@ -233,6 +237,7 @@ export type GroupErrorCode =
   | 'forbidden'
   | 'invalid_input'
   | 'invalid_capacity'
+  | 'note_too_long'
   | 'quota_exceeded'
   | 'owner_must_transfer'
   | 'request_not_found'

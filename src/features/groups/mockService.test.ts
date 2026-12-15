@@ -167,7 +167,7 @@ describe('mockService: bergabung dan keluar', () => {
   it('keluar mengurangi memberCount, pemilik harus pindah kepemilikan dulu', async () => {
     const service = setup()
     await service.leaveGroup(rizky, 'g-react-dasar')
-    expect((await service.getGroup('g-react-dasar'))?.memberCount).toBe(2)
+    expect((await service.getGroup('g-react-dasar'))?.memberCount).toBe(3)
     await expectError(service.leaveGroup(rizky, 'g-basis-data'), 'owner_must_transfer')
   })
 })
