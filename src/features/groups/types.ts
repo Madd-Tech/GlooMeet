@@ -166,6 +166,23 @@ export interface GroupsService {
   deleteMessage(actor: GroupActor, groupId: string, messageId: string): Promise<void>
   setPinned(actor: GroupActor, groupId: string, messageId: string, pinned: boolean): Promise<void>
 
+  // Moderator platform (dipanggil dari features/moderation, bukan dari layar grup)
+  /**
+   * Pesan di sekitar `messageId` (semua audience), urut waktu: maks. `before` pesan
+   * sebelum, pesan itu, dan `after` sesudah. Kosong bila pesannya tidak ada.
+   */
+  getMessageContext(
+    groupId: string,
+    messageId: string,
+    before: number,
+    after: number,
+  ): Promise<MessageDoc[]>
+  /**
+   * Soft delete oleh moderator platform: tampil "Pesan ini dihapus moderator".
+   * Tidak butuh keanggotaan grup; rules memeriksa `moderators/{uid}`.
+   */
+  moderatorDeleteMessage(moderatorUid: string, groupId: string, messageId: string): Promise<void>
+
   // Realtime. Setiap watch* mengembalikan fungsi untuk berhenti mendengarkan.
   watchGroup(
     groupId: string,

@@ -41,6 +41,19 @@ export interface MockServiceOptions {
   latencyMs?: number
   /** Jam yang dipakai untuk timestamp baru. Default `Date.now`. */
   now?: () => number
+  /**
+   * Sumber sanksi dan moderator dari store dummy moderasi, supaya sanksi dari halaman
+   * moderator langsung berlaku di chat. Default: `data.sanctions`, tanpa moderator.
+   */
+  moderation?: MockModerationSource
+}
+
+/** Bagian store dummy moderasi yang dibaca service grup. */
+export interface MockModerationSource {
+  sanctionOf(uid: string): Sanction | null
+  isModerator(uid: string): boolean
+  /** Dipanggil setiap store berubah. Mengembalikan fungsi berhenti. */
+  subscribe(listener: () => void): () => void
 }
 
 /**
@@ -71,7 +84,9 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
   const findRequest = (groupId: string, uid: string) =>
     requestsOf(groupId).find((r) => r.uid === uid) ?? null
   const roleOf = (groupId: string, uid: string) => findMember(groupId, uid)?.role ?? null
-  const sanctionOf = (uid: string): Sanction | null => data.sanctions[uid] ?? null
+  const moderation = options.moderation
+  const sanctionOf = (uid: string): Sanction | null =>
+    moderation ? moderation.sanctionOf(uid) : (data.sanctions[uid] ?? null)
 
   /** Ganti dokumen dengan salinan baru supaya React melihat perubahan referensi. */
   function patchGroup(groupId: string, patch: Partial<GroupDoc>) {
@@ -94,6 +109,8 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
   function emit() {
     for (const listener of [...listeners]) listener()
   }
+  // Sanksi baru dari moderator langsung sampai ke watchJoinBlockers/watchCreateBlockers.
+  moderation?.subscribe(emit)
 
   /** Mendaftarkan listener; nilai pertama dikirim asinkron seperti onSnapshot. */
   function watch<T>(read: () => T, next: (value: T) => void, onError?: OnError) {
@@ -387,6 +404,28 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
           pinned,
         )
         patchMessage(groupId, messageId, { pinned })
+      }),
+
+    async getMessageContext(groupId, messageId, before, after) {
+      await wait()
+      const sorted = [...messagesOf(groupId)].sort(compareMessages)
+      const index = sorted.findIndex((m) => m.id === messageId)
+      if (index < 0) return []
+      return sorted.slice(Math.max(0, index - before), index + after + 1)
+    },
+
+    moderatorDeleteMessage: (moderatorUid, groupId, messageId) =>
+      mutate(() => {
+        const message = messagesOf(groupId).find((m) => m.id === messageId)
+        if (!message) throw new GroupError('not_found')
+        if (!moderation?.isModerator(moderatorUid)) throw new GroupError('forbidden')
+        patchMessage(groupId, messageId, {
+          pinned: false,
+          deletedAt: stamp(),
+          deletedBy: moderatorUid,
+          deletedByRole: 'moderator',
+          ...(message.type === 'text' ? { text: '' } : {}),
+        })
       }),
 
     watchGroup: (groupId, next, onError) => watch(() => findGroup(groupId), next, onError),

@@ -37,6 +37,7 @@ import {
   groupNoteDoc,
   groupPinsDoc,
   groupsCol,
+  moderatorDoc,
   sanctionDoc,
 } from '../../lib/firestore/paths'
 import type { GroupMember } from '../../types'
@@ -129,17 +130,25 @@ async function moderate(
   groupId: string,
   messageId: string,
   action: 'delete' | 'pin' | 'unpin',
+  by: 'admin' | 'moderator' = 'admin',
 ) {
   const ref = groupMessage(groupId, messageId)
   const pinsRef = groupPinsDoc(groupId)
   await runTransaction(db, async (tx) => {
-    const [member, message, pins] = await Promise.all([
-      tx.get(groupMember(groupId, uid)),
+    const [allowed, role, message, pins] = await Promise.all([
+      by === 'moderator' ? tx.get(moderatorDoc(uid)).then((d) => d.exists()) : false,
+      by === 'admin' ? tx.get(groupMember(groupId, uid)).then((d) => dataOf(d)?.role ?? null) : null,
       tx.get(ref),
       tx.get(pinsRef),
     ])
     const msg = dataOf(message)
-    checkModeration(dataOf(member)?.role ?? null, msg)
+    if (by === 'moderator') {
+      // Pesan yang sudah dihapus admin boleh ditandai ulang sebagai keputusan moderator.
+      if (!msg) throw new GroupError('not_found')
+      if (!allowed) throw new GroupError('forbidden')
+    } else {
+      checkModeration(role, msg)
+    }
     const pinned = action === 'pin'
     const ids = updatePins(dataOf(pins)?.ids ?? [], messageId, pinned)
     tx.set(pinsRef, { id: pinsRef.id, ids })
@@ -149,6 +158,7 @@ async function moderate(
         ? {
             deletedAt: serverTimestamp(),
             deletedBy: uid,
+            deletedByRole: by,
             pinned: false,
             ...(msg?.type === 'text' ? { text: '' } : {}),
           }
@@ -494,6 +504,38 @@ export const firestoreGroupsService: GroupsService = {
   deleteMessage: (actor, groupId, messageId) => moderate(actor.uid, groupId, messageId, 'delete'),
   setPinned: (actor, groupId, messageId, pinned) =>
     moderate(actor.uid, groupId, messageId, pinned ? 'pin' : 'unpin'),
+
+  async getMessageContext(groupId, messageId, before, after) {
+    const target = dataOf(await getDoc(groupMessage(groupId, messageId)))
+    if (!target) return []
+    const ordered = [orderBy('createdAt'), orderBy(documentId())] as const
+    const [older, newer] = await Promise.all([
+      before > 0
+        ? docsOf(
+            query(
+              groupMessages(groupId),
+              ...ordered,
+              endBefore(target.createdAt, target.id),
+              limitToLast(before),
+            ),
+          )
+        : [],
+      after > 0
+        ? docsOf(
+            query(
+              groupMessages(groupId),
+              ...ordered,
+              startAfter(target.createdAt, target.id),
+              limit(after),
+            ),
+          )
+        : [],
+    ])
+    return [...older, target, ...newer]
+  },
+
+  moderatorDeleteMessage: (moderatorUid, groupId, messageId) =>
+    moderate(moderatorUid, groupId, messageId, 'delete', 'moderator'),
 
   watchGroup: (groupId, next, onError) => watchDoc(groupDoc(groupId), next, onError),
 
