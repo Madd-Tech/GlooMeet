@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../../components/layout'
 import { Button, Chip, Input, RadioCard, Sheet, Skeleton } from '../../components/ui'
 import { useAuth, useIsLimitedMode } from '../../features/auth'
@@ -38,6 +38,8 @@ type FilterSheet = 'topic' | 'level' | null
 export default function JelajahGrup() {
   const { profile } = useAuth()
   const limited = useIsLimitedMode()
+  // Pesan dari halaman yang mengarahkan ke sini (mis. Buat Grup saat mode terbatas).
+  const notice = (useLocation().state as { notice?: string } | null)?.notice ?? null
   const { listGroups, listRecommendedGroups } = useGroupActions()
   const isTablet = useMediaQuery(MEDIA.tablet)
   const [params, setParams] = useSearchParams()
@@ -156,6 +158,12 @@ export default function JelajahGrup() {
         backLabel="Kembali"
         actions={createButton || undefined}
       />
+
+      {notice && (
+        <p role="status" className="m-0 mx-4 rounded-tile bg-surface p-3.5 text-small shadow-soft">
+          {notice}
+        </p>
+      )}
 
       <div className="flex flex-col gap-3 px-4">
         <Input
