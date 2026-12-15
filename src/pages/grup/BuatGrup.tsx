@@ -6,9 +6,7 @@ export default function BuatGrup() {
       title="Buat grup"
       route="/grup/baru"
       desc="Form buat grup baru (dewasa atau pelajar)."
-      links={[
-        { label: "Selesai, buka chat grup", to: '/grup/contoh/chat' },
-      ]}
+      links={[{ label: 'Selesai, buka chat grup', to: '/grup/contoh/chat' }]}
     />
   )
 }

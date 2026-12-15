@@ -6,9 +6,7 @@ export default function UtasGrup() {
       title="Utas GlooAI di grup"
       route="/grup/:grupId/utas/:utasId"
       desc="Satu utas GlooAI di grup: jawaban lengkap dan balasan anggota."
-      links={[
-        { label: "Kembali ke chat grup", to: '/grup/contoh/chat' },
-      ]}
+      links={[{ label: 'Kembali ke chat grup', to: '/grup/contoh/chat' }]}
     />
   )
 }
