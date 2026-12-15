@@ -4,7 +4,6 @@ import { Button } from '../../../components/ui'
 
 /**
  * Keadaan kosong Chat Grup: grup belum punya pesan (mis. baru saja dibuat).
- * TODO(Batch 2, layar chat): pakai sebagai keadaan kosong daftar pesan.
  */
 export function NewGroupWelcome({ groupId }: { groupId: string }) {
   const [notice, setNotice] = useState<string | null>(null)
