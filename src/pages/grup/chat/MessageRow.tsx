@@ -91,7 +91,11 @@ export function MessageRow({
       >
         {start && !mine && <p className="m-0 mb-1 text-label font-semibold">{name}</p>}
         {m.deletedAt ? (
-          <span className="italic">Pesan ini dihapus admin</span>
+          <span className="italic">
+            {m.deletedByRole === 'moderator'
+              ? 'Pesan ini dihapus moderator'
+              : 'Pesan ini dihapus admin'}
+          </span>
         ) : (
           renderMessage(context, m)
         )}

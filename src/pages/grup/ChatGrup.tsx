@@ -4,11 +4,11 @@ import { Button } from '../../components/ui'
 import { useAuth } from '../../features/auth'
 import { canSendMessage, useGroup, useGroupMembers, useGroupMessages } from '../../features/groups'
 import type { ChatContext } from '../../features/groups/chat/chatTypes'
+import { SanctionBanner, useBlockedUsers } from '../../features/moderation'
 import { registerMessageRenderer } from '../../features/groups/chat/messageRenderers'
 import { useChatConnection } from '../../features/groups/chat/useChatConnection'
 import { useChatHighlights } from '../../features/groups/chat/useChatHighlights'
 import { useMessageOutbox } from '../../features/groups/chat/useMessageOutbox'
-import { formatJam, formatTanggal } from '../../lib/date'
 import { ChatHeader } from './chat/ChatHeader'
 import { ChatHighlights } from './chat/ChatHighlights'
 import { ChatLoading, ChatUnavailable } from './chat/ChatStates'
@@ -18,8 +18,6 @@ import { TextMessageBubble } from './chat/TextMessageBubble'
 
 registerMessageRenderer('text', TextMessageBubble)
 import.meta.glob('../../features/*/chatExtensions/*.ts', { eager: true })
-// TODO 2.6: ganti nilai kosong dengan daftar uid yang diblokir user aktif.
-const blocked: ReadonlySet<string> = new Set()
 
 export default function ChatGrup() {
   const { grupId = '' } = useParams()
@@ -55,6 +53,7 @@ function Room({ context, chat, retry }: { context: ChatContext; chat: Chat; retr
   const online = useChatConnection()
   const members = useGroupMembers(group.id)
   const highlights = useChatHighlights(group.id, chat.mode!, member.uid)
+  const { blockedUids: blocked } = useBlockedUsers()
   const { blockers } = highlights
   const outbox = useMessageOutbox(context, blockers.error ? null : blockers.data, chat.messages)
   const [now, setNow] = useState(() => Date.now())
@@ -104,14 +103,14 @@ function Room({ context, chat, retry }: { context: ChatContext; chat: Chat; retr
           Memeriksa izin kirim…
         </p>
       ) : blockers.data && canSendMessage(member, blockers.data.sanction, now) ? (
-        <MessageComposer context={context} send={outbox.send} cooldown={outbox.cooldown} />
+        <>
+          <SanctionBanner className="mx-4 mb-2 shrink-0" />
+          <MessageComposer context={context} send={outbox.send} cooldown={outbox.cooldown} />
+        </>
       ) : (
-        <p className="m-0 bg-surface px-4 py-4 text-small" role="status">
-          {blockers.data?.sanction?.level === 'mute_24h'
-            ? 'Kamu sedang dibisukan'
-            : 'Akun kamu sedang dibatasi'}
-          {until ? ' sampai ' + formatTanggal(until) + ' pukul ' + formatJam(until) + ' WIB.' : '.'}
-        </p>
+        <div className="shrink-0 border-t border-line bg-surface px-4 py-3">
+          <SanctionBanner />
+        </div>
       )}
     </>
   )

@@ -4,20 +4,31 @@ import {
   canManageMembers,
   groupErrorMessage,
   useGroupActions,
+  type GroupMemberDoc,
   type MessageDoc,
 } from '../../../features/groups'
+import {
+  BlockConfirmSheet,
+  ReportSheet,
+  reportForMessage,
+  useBlockedUsers,
+} from '../../../features/moderation'
 import type { ChatContext } from '../../../features/groups/chat/chatTypes'
 import { chatSlot } from '../../../features/groups/chat/chatSlots'
 
 interface Props {
   context: ChatContext
   message: MessageDoc
+  /** Dokumen anggota pengirim, bila masih anggota. */
+  sender?: GroupMemberDoc
   close: () => void
 }
 
-export function MessageMenuSheet({ context, message, close }: Props) {
+export function MessageMenuSheet({ context, message, sender, close }: Props) {
   const actions = useGroupActions()
+  const { isBlocked } = useBlockedUsers()
   const [confirm, setConfirm] = useState(false)
+  const [next, setNext] = useState<'report' | 'block' | null>(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
@@ -38,6 +49,26 @@ export function MessageMenuSheet({ context, message, close }: Props) {
     }
   }
   const text = message.type === 'text' ? message.text : ''
+  const fromOther = message.senderId !== member.uid && message.senderId !== 'glooai'
+  const senderName = sender?.displayName ?? message.senderDisplayName ?? 'Mantan anggota'
+  const first = senderName.split(' ')[0]
+  if (next === 'report') {
+    return (
+      <ReportSheet subject={reportForMessage(group.id, message, sender)} onClose={close} />
+    )
+  }
+  if (next === 'block') {
+    return (
+      <BlockConfirmSheet
+        target={{
+          uid: message.senderId,
+          displayName: senderName,
+          photoURL: sender?.photoURL ?? message.senderPhotoURL,
+        }}
+        onClose={close}
+      />
+    )
+  }
   return (
     <Sheet
       open
@@ -102,10 +133,18 @@ export function MessageMenuSheet({ context, message, close }: Props) {
               </>
             )}
             {chatSlot('messageActions', { ...context, message, close })}
-            {/* TODO 2.6: sambungkan laporan ke bukti pesan. */}
-            <Button variant="ghost" disabled>
-              Laporkan
-            </Button>
+            {fromOther && (
+              <>
+                <Button variant="ghost" disabled={!!busy} onClick={() => setNext('report')}>
+                  Laporkan pesan ini
+                </Button>
+                {!isBlocked(message.senderId) && (
+                  <Button variant="ghost" disabled={!!busy} onClick={() => setNext('block')}>
+                    Blok {first}
+                  </Button>
+                )}
+              </>
+            )}
           </>
         )}
         {error && (

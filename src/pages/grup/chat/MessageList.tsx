@@ -81,6 +81,7 @@ export function MessageList({ context, chat, members, outbox, blocked }: Props) 
           key={selected.id}
           context={context}
           message={selected}
+          sender={senders.get(selected.senderId)}
           close={() => setMenu(null)}
         />
       )}

@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Clock, Lock, MoreHorizontal } from 'lucide-react'
+import { Clock, Flag, Lock, MoreHorizontal } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../../components/layout'
 import { Avatar, Button, Chip, IconButton, Sheet, Skeleton } from '../../../components/ui'
@@ -15,6 +15,13 @@ import {
   type GroupMemberDoc,
   type JoinAction,
 } from '../../../features/groups'
+import { useAuth, useIsLimitedMode } from '../../../features/auth'
+import {
+  ReportSheet,
+  reportForGroup,
+  reportForMember,
+  type ReportSubject,
+} from '../../../features/moderation'
 import type { GroupRole } from '../../../types'
 import { formatRelatif, formatTanggal } from '../../../lib/date'
 import { GroupMenuSheet, LeaveGroupSheet } from './GroupMenuSheets'
@@ -45,6 +52,8 @@ export function GroupDetailPane({ groupId, variant = 'page' }: GroupDetailPanePr
   const actions = useGroupActions()
   const { group, action, membership, loading, error } = useJoinState(groupId)
   const [sheet, setSheet] = useState<SheetName>(null)
+  const [report, setReport] = useState<ReportSubject | null>(null)
+  const limited = useIsLimitedMode()
   const [notice, setNotice] = useState<string | null>(null)
   const noticeTimer = useRef<number | undefined>(undefined)
 
@@ -234,6 +243,14 @@ export function GroupDetailPane({ groupId, variant = 'page' }: GroupDetailPanePr
         isMember={membership.isMember}
         onCopyLink={copyLink}
         onLeave={() => setSheet('leave')}
+        onReport={
+          limited
+            ? undefined
+            : () => {
+                setSheet(null)
+                setReport(reportForGroup(group))
+              }
+        }
       />
       <LeaveGroupSheet
         open={sheet === 'leave'}
@@ -248,8 +265,13 @@ export function GroupDetailPane({ groupId, variant = 'page' }: GroupDetailPanePr
           open={sheet === 'members'}
           onClose={() => setSheet(null)}
           groupId={group.id}
+          onReport={(member) => {
+            setSheet(null)
+            setReport(reportForMember(group.id, member))
+          }}
         />
       )}
+      <ReportSheet subject={report} onClose={() => setReport(null)} />
     </div>
   )
 }
@@ -419,12 +441,15 @@ function MembersSheet({
   open,
   onClose,
   groupId,
+  onReport,
 }: {
   open: boolean
   onClose: () => void
   groupId: string
+  onReport: (member: GroupMemberDoc) => void
 }) {
   const { members } = useGroupMembers(open ? groupId : undefined)
+  const me = useAuth().firebaseUser?.uid
   return (
     <Sheet open={open} onClose={onClose} title="Anggota grup">
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
@@ -435,6 +460,15 @@ function MembersSheet({
             </span>
             <span className="flex-1 text-body">{m.displayName}</span>
             <span className="text-caption text-muted">{ROLE_LABEL[m.role]}</span>
+            {m.uid !== me ? (
+              <IconButton
+                label={`Laporkan ${m.displayName}`}
+                icon={<Flag aria-hidden />}
+                onClick={() => onReport(m)}
+              />
+            ) : (
+              <span aria-hidden className="w-11" />
+            )}
           </li>
         ))}
       </ul>

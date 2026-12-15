@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Ellipsis } from 'lucide-react'
+import { Ellipsis, Flag } from 'lucide-react'
 import { Avatar, IconButton, Input } from '../../../components/ui'
 import {
   type GroupDoc,
@@ -7,6 +7,7 @@ import {
   type GroupJoinRequestDoc,
   memberOptions,
 } from '../../../features/groups'
+import { ReportSheet, reportForMember, type ReportSubject } from '../../../features/moderation'
 import { formatTanggal } from '../../../lib/date'
 import type { GroupBan } from '../../../types'
 import { MemberActionSheet, type Selection } from './MemberActionSheet'
@@ -27,6 +28,7 @@ export function MemberManagement({ group, me, members, requests, bans }: Props) 
   const [query, setQuery] = useState('')
   const [selection, select] = useState<Selection | null>(null)
   const [notice, setNotice] = useState('')
+  const [report, setReport] = useState<ReportSubject | null>(null)
   const full = group.memberCount >= group.capacity
   // Jika peran target berubah saat sheet terbuka, jangan tawarkan aksi lama.
   const current =
@@ -75,6 +77,13 @@ export function MemberManagement({ group, me, members, requests, bans }: Props) 
                   {formatTanggal(person.joinedAt, { tahun: true })}
                 </p>
               </div>
+              {person.uid !== me.uid && (
+                <IconButton
+                  label={'Laporkan ' + person.displayName}
+                  icon={<Flag aria-hidden />}
+                  onClick={() => setReport(reportForMember(group.id, person))}
+                />
+              )}
               {person.uid !== me.uid && memberOptions(me.role, person.role).length > 0 && (
                 <IconButton
                   label={'Kelola ' + person.displayName}
@@ -102,6 +111,7 @@ export function MemberManagement({ group, me, members, requests, bans }: Props) 
           close={close}
         />
       )}
+      <ReportSheet subject={report} onClose={() => setReport(null)} />
     </>
   )
 }
