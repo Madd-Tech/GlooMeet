@@ -1,5 +1,6 @@
 import type {
   Group,
+  GroupCreateQuota,
   GroupJoinRequest,
   GroupMember,
   GroupRole,
@@ -70,6 +71,14 @@ export interface JoinBlockers {
   sanction: Pick<Sanction, 'level' | 'until'> | null
 }
 
+/** Yang dibaca sebelum form Buat Grup dibuka (lihat `createGroupBlock`). */
+export interface CreateBlockers {
+  /** Dokumen `groupCreateQuotas/{uid}`, `null` bila belum pernah membuat grup. */
+  quota: GroupCreateQuota | null
+  /** Dokumen `sanctions/{uid}`, `null` bila tidak ada. */
+  sanction: Pick<Sanction, 'level' | 'until'> | null
+}
+
 export type Unsubscribe = () => void
 export type OnError = (error: Error) => void
 
@@ -81,18 +90,27 @@ export type AssignableRole = Exclude<GroupRole, 'owner'>
  * Firestore (`firestoreService.ts`) dan in-memory (`mockService.ts`, VITE_USE_MOCK_DATA=true).
  * Layar tidak memanggil ini langsung; pakai hook dan `useGroupActions()`.
  *
- * Aksi yang gagal melempar `GroupError` (lihat `errors.ts`); tampilkan ke user
+ * Aksi yang gagal melempar `GroupError` (lihat `groupErrors.ts`); tampilkan ke user
  * lewat `groupErrorMessage(error)`.
  */
 export interface GroupsService {
   // Baca sekali
   listGroups(viewer: GroupViewer, options?: ListGroupsOptions): Promise<GroupPage>
   listRecommendedGroups(viewer: GroupViewer, interests: string[]): Promise<GroupDoc[]>
-  findSimilarGroups(viewer: GroupViewer, topic: string): Promise<GroupDoc[]>
+  /** Grup aktif dengan topik dan jenjang sama, maks. 3 (lihat `pickSimilarGroups`). */
+  findSimilarGroups(
+    viewer: GroupViewer,
+    topic: string,
+    level: GroupTargetLevel,
+  ): Promise<GroupDoc[]>
   getGroup(groupId: string): Promise<GroupDoc | null>
 
   // Aksi
-  /** Mengembalikan id grup baru. Pembuat otomatis menjadi pemilik (memberCount 1). */
+  /**
+   * Mengembalikan id grup baru. Satu transaksi: dokumen grup, anggota pemilik
+   * (memberCount 1), dan `groupCreateQuotas/{uid}`. Ditolak bila kuota hari ini habis
+   * atau user sedang disanksi.
+   */
   createGroup(actor: GroupActor, data: NewGroup): Promise<string>
   joinPublicGroup(actor: GroupActor, groupId: string): Promise<void>
   requestToJoin(actor: GroupActor, groupId: string, message?: string): Promise<void>
@@ -108,10 +126,19 @@ export interface GroupsService {
     uid: string,
     options?: { ban?: boolean },
   ): Promise<void>
-  setMemberRole(actor: GroupActor, groupId: string, uid: string, role: AssignableRole): Promise<void>
+  setMemberRole(
+    actor: GroupActor,
+    groupId: string,
+    uid: string,
+    role: AssignableRole,
+  ): Promise<void>
   /** Pemilik lama menjadi admin. */
   transferOwnership(actor: GroupActor, groupId: string, uid: string): Promise<void>
-  updateGroupSettings(actor: GroupActor, groupId: string, partial: GroupSettingsUpdate): Promise<void>
+  updateGroupSettings(
+    actor: GroupActor,
+    groupId: string,
+    partial: GroupSettingsUpdate,
+  ): Promise<void>
   /** Mengembalikan id pesan baru. */
   sendMessage(actor: GroupActor, groupId: string, text: string): Promise<string>
   /** Soft delete: oleh pengirim, admin, atau pemilik. */
@@ -119,8 +146,16 @@ export interface GroupsService {
   setPinned(actor: GroupActor, groupId: string, messageId: string, pinned: boolean): Promise<void>
 
   // Realtime. Setiap watch* mengembalikan fungsi untuk berhenti mendengarkan.
-  watchGroup(groupId: string, next: (group: GroupDoc | null) => void, onError?: OnError): Unsubscribe
-  watchMembers(groupId: string, next: (members: GroupMemberDoc[]) => void, onError?: OnError): Unsubscribe
+  watchGroup(
+    groupId: string,
+    next: (group: GroupDoc | null) => void,
+    onError?: OnError,
+  ): Unsubscribe
+  watchMembers(
+    groupId: string,
+    next: (members: GroupMemberDoc[]) => void,
+    onError?: OnError,
+  ): Unsubscribe
   watchMember(
     groupId: string,
     uid: string,
@@ -140,13 +175,23 @@ export interface GroupsService {
     next: (blockers: JoinBlockers) => void,
     onError?: OnError,
   ): Unsubscribe
+  /** Kuota buat grup hari ini dan sanksi milik `uid` (user hanya boleh membaca miliknya sendiri). */
+  watchCreateBlockers(
+    uid: string,
+    next: (blockers: CreateBlockers) => void,
+    onError?: OnError,
+  ): Unsubscribe
   /** Permintaan bergabung yang masih pending (untuk admin). */
   watchPendingJoinRequests(
     groupId: string,
     next: (requests: GroupJoinRequestDoc[]) => void,
     onError?: OnError,
   ): Unsubscribe
-  watchMyMemberships(uid: string, next: (memberships: Membership[]) => void, onError?: OnError): Unsubscribe
+  watchMyMemberships(
+    uid: string,
+    next: (memberships: Membership[]) => void,
+    onError?: OnError,
+  ): Unsubscribe
   /** `limit` pesan terbaru, diurutkan dari yang terlama ke terbaru. */
   watchMessages(
     groupId: string,

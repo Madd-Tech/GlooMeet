@@ -3,6 +3,7 @@ import { dayKey, toDate, type DateInput } from '../../lib/date'
 import type {
   Group,
   GroupCreateQuota,
+  GroupTargetLevel,
   GroupMember,
   GroupRole,
   Sanction,
@@ -76,13 +77,7 @@ export function activeSanction(
 }
 
 export type JoinCheck =
-  | 'ok'
-  | 'full'
-  | 'student_only'
-  | 'limited_mode'
-  | 'banned'
-  | 'sanctioned'
-  | 'already_member'
+  'ok' | 'full' | 'student_only' | 'limited_mode' | 'banned' | 'sanctioned' | 'already_member'
 
 export interface JoinContext {
   /** Ada dokumen `groups/{id}/bans/{uid}`. */
@@ -180,6 +175,53 @@ export function nextQuota(
   now: DateInput = Date.now(),
 ): GroupCreateQuota {
   return { day: dayKey(now), count: countToday(quota, now) + 1 }
+}
+
+/** Maksimal grup serupa yang ditampilkan sebelum membuat grup baru. */
+export const SIMILAR_GROUPS_MAX = 3
+/** Grup dianggap aktif bila ada aktivitas dalam rentang ini. */
+export const SIMILAR_ACTIVE_DAYS = 30
+
+/**
+ * Grup serupa untuk layar Buat Grup: topik sama, jenjang sama (grup Campuran cocok
+ * dengan jenjang mana pun), masih aktif dalam 30 hari, urut aktivitas terbaru, maks. 3.
+ * Visibilitas (`canSeeGroup`) disaring oleh service sebelum fungsi ini.
+ */
+export function pickSimilarGroups<
+  T extends Pick<Group, 'topic' | 'targetLevel' | 'lastActivityAt'>,
+>(groups: T[], topic: string, level: GroupTargetLevel, now: DateInput = Date.now()): T[] {
+  const clean = topic.trim()
+  if (!clean) return []
+  const since = toDate(now).getTime() - SIMILAR_ACTIVE_DAYS * 86_400_000
+  return groups
+    .filter(
+      (g) =>
+        g.topic === clean &&
+        (g.targetLevel === level || g.targetLevel === 'mixed' || level === 'mixed') &&
+        toDate(g.lastActivityAt).getTime() >= since,
+    )
+    .sort((a, b) => toDate(b.lastActivityAt).getTime() - toDate(a.lastActivityAt).getTime())
+    .slice(0, SIMILAR_GROUPS_MAX)
+}
+
+/** Alasan layar Buat Grup tidak bisa dipakai, atau `null` bila boleh. */
+export type CreateBlock = 'limited_mode' | 'sanctioned' | 'quota_exceeded'
+
+/**
+ * Bolehkah `viewer` membuka form Buat Grup. Mode terbatas atau belum onboarding →
+ * `limited_mode`; sanksi aktif apa pun (termasuk bisu 24 jam) → `sanctioned`;
+ * sudah 3 grup hari ini → `quota_exceeded`.
+ */
+export function createGroupBlock(
+  viewer: GroupViewer,
+  quota: GroupCreateQuota | null | undefined,
+  sanction: Pick<Sanction, 'level' | 'until'> | null | undefined,
+  now: DateInput = Date.now(),
+): CreateBlock | null {
+  if (!hasCompleteProfile(viewer)) return 'limited_mode'
+  if (activeSanction(sanction, now) !== null) return 'sanctioned'
+  if (!canCreateGroupToday(quota, now)) return 'quota_exceeded'
+  return null
 }
 
 /** Mengirim pesan: harus anggota dan tidak sedang dibisukan, disuspend, atau diblokir. */

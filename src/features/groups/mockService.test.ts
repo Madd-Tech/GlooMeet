@@ -4,6 +4,7 @@ import { isGroupError } from './groupErrors'
 import { createMockDataset, MOCK_ADULT_UID, MOCK_STUDENT_UID } from './mockData'
 import { createMockGroupsService } from './mockService'
 import type {
+  CreateBlockers,
   GroupActor,
   GroupJoinRequestDoc,
   GroupMemberDoc,
@@ -34,7 +35,9 @@ async function expectError(promise: Promise<unknown>, code: Parameters<typeof is
     () => null,
     (e: unknown) => e,
   )
-  expect(isGroupError(error, code), `harusnya GroupError ${code}, dapat ${String(error)}`).toBe(true)
+  expect(isGroupError(error, code), `harusnya GroupError ${code}, dapat ${String(error)}`).toBe(
+    true,
+  )
 }
 
 /** Nilai pertama dari listener watch*. */
@@ -110,7 +113,9 @@ describe('mockService: bergabung dan keluar', () => {
     await service.joinPublicGroup(rizky, 'g-statistika')
     const group = await service.getGroup('g-statistika')
     expect(group?.memberCount).toBe(5)
-    const member = await first<GroupMemberDoc | null>((next) => service.watchMember('g-statistika', rizky.uid, next))
+    const member = await first<GroupMemberDoc | null>((next) =>
+      service.watchMember('g-statistika', rizky.uid, next),
+    )
     expect(member?.role).toBe('member')
     expect(member?.displayName).toBe('Rizky Pratama')
   })
@@ -156,10 +161,7 @@ describe('mockService: bergabung dan keluar', () => {
   })
 
   it('user yang dikeluarkan permanen tidak bisa gabung lagi', async () => {
-    await expectError(
-      setup().joinPublicGroup(actor('u-nanda', 'adult'), 'g-basis-data'),
-      'banned',
-    )
+    await expectError(setup().joinPublicGroup(actor('u-nanda', 'adult'), 'g-basis-data'), 'banned')
   })
 
   it('keluar mengurangi memberCount, pemilik harus pindah kepemilikan dulu', async () => {
@@ -174,28 +176,33 @@ describe('mockService: permintaan bergabung', () => {
   it('minta, diterima admin, jadi anggota', async () => {
     const service = setup()
     await service.requestToJoin(rizky, 'g-ielts', 'Mau latihan speaking')
-    const request = await first<GroupJoinRequestDoc | null>((next) => service.watchJoinRequest('g-ielts', rizky.uid, next))
+    const request = await first<GroupJoinRequestDoc | null>((next) =>
+      service.watchJoinRequest('g-ielts', rizky.uid, next),
+    )
     expect(request?.status).toBe('pending')
 
     const joko = actor('u-joko', 'adult')
     await service.acceptJoinRequest(joko, 'g-ielts', rizky.uid)
     expect((await service.getGroup('g-ielts'))?.memberCount).toBe(3)
-    const after = await first<GroupJoinRequestDoc | null>((next) => service.watchJoinRequest('g-ielts', rizky.uid, next))
+    const after = await first<GroupJoinRequestDoc | null>((next) =>
+      service.watchJoinRequest('g-ielts', rizky.uid, next),
+    )
     expect(after?.status).toBe('approved')
   })
 
   it('anggota biasa tidak bisa menerima permintaan', async () => {
-    await expectError(
-      setup().acceptJoinRequest(rizky, 'g-react-dasar', 'u-indra'),
-      'forbidden',
-    )
+    await expectError(setup().acceptJoinRequest(rizky, 'g-react-dasar', 'u-indra'), 'forbidden')
   })
 
   it('batalkan permintaan', async () => {
     const service = setup()
     await service.requestToJoin(rizky, 'g-ielts')
     await service.cancelJoinRequest(rizky, 'g-ielts')
-    expect(await first<GroupJoinRequestDoc | null>((next) => service.watchJoinRequest('g-ielts', rizky.uid, next))).toBeNull()
+    expect(
+      await first<GroupJoinRequestDoc | null>((next) =>
+        service.watchJoinRequest('g-ielts', rizky.uid, next),
+      ),
+    ).toBeNull()
   })
 })
 
@@ -219,7 +226,62 @@ describe('mockService: buat grup', () => {
   it('kapasitas di luar 2–100 ditolak', async () => {
     const service = setup()
     await expectError(service.createGroup(newcomer, { ...draft, capacity: 1 }), 'invalid_capacity')
-    await expectError(service.createGroup(newcomer, { ...draft, capacity: 101 }), 'invalid_capacity')
+    await expectError(
+      service.createGroup(newcomer, { ...draft, capacity: 101 }),
+      'invalid_capacity',
+    )
+  })
+
+  it('watchCreateBlockers mengikuti kuota hari ini', async () => {
+    const service = setup()
+    const before = await first<CreateBlockers>((next) =>
+      service.watchCreateBlockers(newcomer.uid, next),
+    )
+    expect(before.quota).toBeNull()
+    await service.createGroup(newcomer, draft)
+    const after = await first<CreateBlockers>((next) =>
+      service.watchCreateBlockers(newcomer.uid, next),
+    )
+    expect(after.quota).toEqual({ day: '2026-03-10', count: 1 })
+  })
+
+  it('pemilik tersimpan sebagai anggota dengan data dari profil', async () => {
+    const service = setup()
+    const id = await service.createGroup(rizky, draft)
+    const members = await first<GroupMemberDoc[]>((next) => service.watchMembers(id, next))
+    expect(members).toEqual([
+      expect.objectContaining({
+        uid: rizky.uid,
+        role: 'owner',
+        displayName: 'Rizky Pratama',
+        accountMode: 'adult',
+      }),
+    ])
+  })
+
+  it('yang sedang disanksi tidak bisa membuat grup', async () => {
+    const data = createMockDataset(NOW)
+    data.sanctions[newcomer.uid] = {
+      uid: newcomer.uid,
+      level: 'suspend_7d',
+      until: { toMillis: () => NOW + 1, toDate: () => new Date(NOW + 1) } as never,
+      history: [],
+      updatedAt: { toMillis: () => NOW } as never,
+    }
+    const service = createMockGroupsService({ data, latencyMs: 0, now: () => NOW })
+    await expectError(service.createGroup(newcomer, draft), 'sanctioned')
+  })
+
+  it('grup serupa: topik dan jenjang sama, sesuai yang boleh dilihat', async () => {
+    const service = setup()
+    const forAdult = await service.findSimilarGroups(rizky.viewer, 'Biologi', 'sma_smk')
+    const forStudent = await service.findSimilarGroups(nabila.viewer, 'Biologi', 'sma_smk')
+    expect(forAdult.some((g) => g.studentOnly)).toBe(false)
+    expect(forStudent.map((g) => g.id)).toContain('g-biologi-pelajar')
+    expect(await service.findSimilarGroups(rizky.viewer, 'Basis Data', 'sma_smk')).toEqual([])
+    expect(
+      (await service.findSimilarGroups(rizky.viewer, 'Basis Data', 'university')).length,
+    ).toBeGreaterThan(0)
   })
 
   it('opsi khusus pelajar hanya untuk akun pelajar', async () => {
@@ -243,7 +305,9 @@ describe('mockService: peran dan pengaturan', () => {
   it('pindah kepemilikan: pemilik lama jadi admin', async () => {
     const service = setup()
     await service.transferOwnership(rizky, 'g-basis-data', 'u-citra')
-    const members = await first<GroupMemberDoc[]>((next) => service.watchMembers('g-basis-data', next))
+    const members = await first<GroupMemberDoc[]>((next) =>
+      service.watchMembers('g-basis-data', next),
+    )
     expect(members.find((m) => m.uid === 'u-citra')?.role).toBe('owner')
     expect(members.find((m) => m.uid === rizky.uid)?.role).toBe('admin')
     expect((await service.getGroup('g-basis-data'))?.ownerId).toBe('u-citra')
@@ -255,7 +319,10 @@ describe('mockService: peran dan pengaturan', () => {
       service.updateGroupSettings(rizky, 'g-basis-data', { capacity: 4 }),
       'invalid_capacity',
     )
-    await service.updateGroupSettings(rizky, 'g-basis-data', { capacity: 5, name: '  Basis Data  ' })
+    await service.updateGroupSettings(rizky, 'g-basis-data', {
+      capacity: 5,
+      name: '  Basis Data  ',
+    })
     expect((await service.getGroup('g-basis-data'))?.name).toBe('Basis Data')
   })
 })
@@ -295,7 +362,9 @@ describe('mockService: pesan', () => {
     const bima = actor('u-bima', 'adult')
     await expectError(service.deleteMessage(bima, 'g-basis-data', 'g-basis-data-m01'), 'forbidden')
     await service.deleteMessage(rizky, 'g-basis-data', 'g-basis-data-m02')
-    const list = await first<MessageDoc[]>((next) => service.watchMessages('g-basis-data', 50, next))
+    const list = await first<MessageDoc[]>((next) =>
+      service.watchMessages('g-basis-data', 50, next),
+    )
     const deleted = list.find((m) => m.id === 'g-basis-data-m02')
     expect(deleted?.deletedBy).toBe(rizky.uid)
     expect(deleted && 'text' in deleted ? deleted.text : null).toBe('')

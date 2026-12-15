@@ -12,6 +12,7 @@ export {
 } from './useGroupMessages'
 
 export { useJoinState, type UseJoinStateResult } from './useJoinState'
+export { useCreateGroupGate, type UseCreateGroupGateResult } from './useCreateGroupGate'
 
 // Aksi
 export { useGroupActions, type GroupActions } from './useGroupActions'
@@ -25,6 +26,7 @@ export * from './exploreGroups'
 // Tipe
 export type {
   AssignableRole,
+  CreateBlockers,
   GroupDoc,
   GroupErrorCode,
   GroupJoinRequestDoc,
@@ -39,3 +41,4 @@ export type {
 } from './types'
 
 export { isMockGroupData } from './service'
+export { NAME_MAX, DESCRIPTION_MAX } from './serviceGuards'
