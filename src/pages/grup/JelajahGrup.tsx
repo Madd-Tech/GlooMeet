@@ -317,7 +317,9 @@ export default function JelajahGrup() {
   if (!isTablet) return listColumn
 
   return (
-    <div className="grid min-h-svh grid-cols-[380px_minmax(0,1fr)] lg:grid-cols-[460px_minmax(0,1fr)]">
+    // Kolom daftar lebih lebar dari prototipe (380/460) supaya kartu rekomendasi tidak
+    // terpotong di tepi panel detail; mulai xl, dua kartu tampil utuh.
+    <div className="grid min-h-svh grid-cols-[400px_minmax(0,1fr)] lg:grid-cols-[520px_minmax(0,1fr)] xl:grid-cols-[640px_minmax(0,1fr)]">
       {listColumn}
       <section aria-label="Detail grup" className="sticky top-0 h-svh overflow-y-auto">
         {selectedId ? (

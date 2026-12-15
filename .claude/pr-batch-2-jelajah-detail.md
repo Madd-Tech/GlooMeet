@@ -11,7 +11,7 @@ Branch `batch-2-grup`, lanjutan PR #10 (fondasi data grup, sudah di-merge). Foku
 - **Kartu grup**: nama, topik, jenjang, Publik/Privat (ikon gembok), Khusus pelajar, "12/30 anggota" + bilah kapasitas, aktivitas terakhir (`formatRelatif`), dan penanda "Sudah bergabung".
 - **Buat grup** di header, disembunyikan di mode terbatas.
 - **Keadaan**: memuat (skeleton kartu), kosong ("Belum ada grup yang cocok" + Reset filter + Buat grup), error ("Grup belum bisa dimuat" + Coba lagi).
-- **Tablet/desktop**: kartu membuka detail di panel kanan (`?grup=id`), daftar 380/460px seperti prototipe. Di mobile kartu membuka `/grup/:grupId`.
+- **Tablet/desktop**: kartu membuka detail di panel kanan (`?grup=id`), kolom daftar 400px (tablet), 520px (lg), dan 640px (xl). Di mobile kartu membuka `/grup/:grupId`.
 
 ### Detail Grup (`/grup/:grupId`)
 - Info: nama, tanggal dibuat, topik, jenjang, publik/privat, khusus pelajar, aktivitas terakhir, anggota/kapasitas + sisa tempat, deskripsi.
@@ -54,6 +54,7 @@ Branch `batch-2-grup`, lanjutan PR #10 (fondasi data grup, sudah di-merge). Foku
 - Rekomendasi tanpa label "AI" dan tanpa alasan per kartu: rekomendasinya dari minat, bukan GlooAI.
 - Detail: non-anggota tidak melihat daftar admin (prototipe menampilkannya), karena daftar anggota hanya untuk anggota. Menu "Blok grup ini" belum ada.
 - Tombol aksi Detail ada di bawah info grup, bukan footer menempel: Detail ada di AppLayout dengan nav bawah.
+- Kolom daftar di tablet/desktop lebih lebar dari prototipe (380/460px → 400/520/640px) supaya kartu rekomendasi tidak terpotong di tepi panel detail; mulai 1280px dua kartu tampil utuh.
 - Jenjang `general` berlabel "Umum/Bekerja" seperti prototipe.
 
 ## Uji
