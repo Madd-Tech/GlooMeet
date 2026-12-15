@@ -1,4 +1,5 @@
 import type { Timestamp } from 'firebase/firestore'
+import type { AccountMode } from './user'
 
 export type ReportTarget =
   | { kind: 'user'; uid: string }
@@ -6,45 +7,94 @@ export type ReportTarget =
   | { kind: 'groupMessage'; groupId: string; messageId: string }
   | { kind: 'chatMessage'; chatId: string; messageId: string }
 
+/**
+ * - spam: spam atau promosi
+ * - harassment: kata kasar atau pelecehan
+ * - inappropriate: konten tidak pantas
+ * - personal_data: membagikan data pribadi
+ * - scam: penipuan
+ * - student_contact: ajakan kontak pribadi ke akun pelajar (selalu prioritas 'high')
+ * - other: lainnya
+ */
 export type ReportCategory =
-  | 'harassment'
   | 'spam'
+  | 'harassment'
   | 'inappropriate'
-  | 'minor_safety'
-  | 'impersonation'
+  | 'personal_data'
+  | 'scam'
+  | 'student_contact'
   | 'other'
 
-/** 'high' otomatis untuk minor_safety. */
+/**
+ * 'high' bila pelapor atau terlapor akun pelajar, atau kategori 'student_contact';
+ * selain itu 'normal'. 'low' belum dipakai.
+ */
 export type ReportPriority = 'low' | 'normal' | 'high'
 
+/** open = Baru, in_review = Ditinjau, resolved/dismissed = Selesai. */
 export type ReportStatus = 'open' | 'in_review' | 'resolved' | 'dismissed'
 
+/** Bukti yang diisi otomatis saat melapor, agar tetap ada walau pesan dihapus. */
 export interface ReportEvidence {
-  /** Salinan teks saat dilaporkan, agar tetap ada walau pesan dihapus. */
+  /** Grup tempat kejadian (laporan pesan, grup, atau anggota dari daftar anggota). */
+  groupId?: string
+  messageId?: string
+  /** Cuplikan teks pesan saat dilaporkan. */
   snapshotText?: string
+  /** Nama terlapor saat dilaporkan (pengirim pesan atau anggota). Untuk grup: nama grup. */
+  targetName?: string
+  /** Waktu pesan dikirim. */
+  sentAt?: Timestamp
+  /** Catatan opsional dari pelapor, maks. 500 karakter. */
   note?: string
 }
 
-export type ReportAction = 'none' | 'warn' | 'remove_content' | 'suspend' | 'ban'
+export type ReportActionKind = 'dismiss' | 'delete_message' | 'sanction'
 
+/** Satu aksi moderator pada laporan. */
 export interface ReportDecision {
-  action: ReportAction
+  action: ReportActionKind
+  /** Tingkat sanksi untuk action 'sanction'. */
+  level?: SanctionLevel
+  /** Catatan moderator. Hanya terbaca moderator. */
   reason: string
   moderatorId: string
   decidedAt: Timestamp
 }
 
-/** Dokumen `reports/{reportId}`. Pelapor hanya bisa membuat; status & keputusan ditulis moderator. */
+/**
+ * Dokumen `reports/{reportId}`. Pelapor hanya bisa membuat (bersama `reportQuotas/{uid}`);
+ * status, keputusan, dan log aksi ditulis moderator. Pelapor dan terlapor tidak bisa membaca.
+ */
 export interface Report {
   id: string
   reporterId: string
+  /** Mode akun pelapor saat melapor. */
+  reporterMode: AccountMode
   target: ReportTarget
+  /** uid terlapor, bila laporan tentang orang atau pesannya. Kosong untuk laporan grup. */
+  reportedUid?: string
+  /** Mode akun terlapor, bila diketahui. */
+  reportedMode?: AccountMode
   category: ReportCategory
   evidence: ReportEvidence
   priority: ReportPriority
   status: ReportStatus
+  /** Keputusan yang menutup laporan (tolak atau sanksi). */
   decision?: ReportDecision
+  /** Semua aksi moderator, urut waktu (termasuk hapus pesan). */
+  actions?: ReportDecision[]
+  /** Moderator yang membuka laporan pertama kali (status 'in_review'). */
+  reviewerId?: string
   createdAt: Timestamp
+  updatedAt?: Timestamp
+}
+
+/** Dokumen `reportQuotas/{uid}`: jumlah laporan hari ini (maks. 10 per hari WIB). */
+export interface ReportQuota {
+  /** 'YYYY-MM-DD' zona Asia/Jakarta (lihat `dayKey` di lib/date.ts). */
+  day: string
+  count: number
 }
 
 /**
@@ -54,6 +104,9 @@ export interface Report {
 export interface Block {
   blockerUid: string
   blockedUid: string
+  /** Salinan nama dan foto saat memblokir, untuk daftar blokir tanpa membaca `users`. */
+  blockedDisplayName?: string
+  blockedPhotoURL?: string
   createdAt: Timestamp
 }
 
@@ -62,6 +115,10 @@ export type SanctionLevel = 'warning' | 'mute_24h' | 'suspend_7d' | 'ban'
 
 export interface SanctionEntry {
   level: SanctionLevel
+  /**
+   * Alasan yang boleh dibaca pengguna yang disanksi (mis. kategori laporan).
+   * Catatan internal moderator disimpan di laporan, bukan di sini.
+   */
   reason: string
   moderatorId: string
   /** Laporan yang menjadi dasar sanksi, bila ada. */
@@ -73,7 +130,7 @@ export interface SanctionEntry {
 
 /**
  * Dokumen `sanctions/{uid}`: sanksi aktif terakhir plus riwayatnya.
- * Hanya ditulis moderator (lihat `moderators/{uid}`).
+ * Hanya ditulis moderator (lihat `moderators/{uid}`); pemiliknya boleh membaca.
  */
 export interface Sanction {
   uid: string
@@ -81,6 +138,8 @@ export interface Sanction {
   level: SanctionLevel
   /** Akhir sanksi terakhir. Kosong untuk 'warning' dan 'ban'. */
   until?: Timestamp
+  /** Alasan sanksi terakhir (sama dengan entri terakhir `history`). */
+  reason?: string
   history: SanctionEntry[]
   updatedAt: Timestamp
 }

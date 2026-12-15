@@ -22,6 +22,7 @@ import type {
   Moderator,
   Notification,
   Report,
+  ReportQuota,
   Sanction,
   Session,
   UserProfile,
@@ -49,6 +50,7 @@ export const COLLECTIONS = {
   affinities: 'affinities',
   agentRuns: 'agentRuns',
   reports: 'reports',
+  reportQuotas: 'reportQuotas',
   blocks: 'blocks',
   sanctions: 'sanctions',
   moderators: 'moderators',
@@ -145,6 +147,12 @@ export const affinityDoc = (uidA: string, uidB: string) =>
 export const agentRunDoc = (runId: string) =>
   doc(db, C.agentRuns, runId).withConverter(converter<AgentRun>())
 export const reportsCol = () => collection(db, C.reports).withConverter(converter<Report>())
+export const reportDoc = (reportId: string) =>
+  doc(db, C.reports, reportId).withConverter(converter<Report>())
+/** Kuota laporan harian milik `uid` (maks. 10 per hari WIB). */
+export const reportQuotaDoc = (uid: string) =>
+  doc(db, C.reportQuotas, uid).withConverter(converter<ReportQuota>())
+export const blocksCol = () => collection(db, C.blocks).withConverter(converter<Block>())
 /** Id berarah: blockDoc(a, b) ≠ blockDoc(b, a). */
 export const blockDoc = (blockerUid: string, blockedUid: string) =>
   doc(db, C.blocks, `${blockerUid}_${blockedUid}`).withConverter(converter<Block>())

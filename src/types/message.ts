@@ -23,6 +23,8 @@ interface MessageBase {
   deletedAt?: Timestamp
   /** uid yang menghapus. */
   deletedBy?: string
+  /** Siapa yang menghapus: admin/pemilik grup, atau moderator platform. Kosong = admin. */
+  deletedByRole?: 'admin' | 'moderator'
   /** true = disematkan di atas chat. Diubah admin/pemilik. */
   pinned?: boolean
 }
