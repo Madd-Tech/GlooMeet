@@ -3,6 +3,7 @@ import type {
   AccountMode,
   GroupJoinRequest,
   GroupRole,
+  GroupTargetLevel,
   Sanction,
   TextMessage,
 } from '../../types'
@@ -135,7 +136,7 @@ const SEEDS: GroupSeed[] = [
   {
     id: 'g-ielts',
     name: 'IELTS Speaking Club',
-    topic: 'IELTS',
+    topic: 'Bahasa Inggris IELTS',
     targetLevel: 'general',
     description: 'Latihan speaking part 1–3 berpasangan. Target band 7.',
     visibility: 'private',
@@ -220,6 +221,45 @@ const SEEDS: GroupSeed[] = [
   },
 ]
 
+/**
+ * Grup tambahan supaya Jelajah punya lebih dari satu halaman (20 per halaman) dan
+ * rekomendasi untuk minat user dummy tidak kosong. Aktivitasnya lebih lama dari
+ * grup utama di atas, jadi grup utama tetap di urutan awal.
+ */
+const FILLER: [name: string, topic: string, level: GroupTargetLevel, owner: Person][] = [
+  ['Kalkulus Santai', 'Kalkulus', 'university', P.joko],
+  ['Latihan Integral Mingguan', 'Kalkulus', 'university', P.laras],
+  ['Statistika Dasar Bareng', 'Statistika', 'university', P.kirana],
+  ['Pemrograman untuk Pemula', 'Pemrograman', 'general', P.oki],
+  ['Python Malam Minggu', 'Python', 'mixed', P.hana],
+  ['Excel untuk Kerja', 'Excel', 'general', P.gita],
+  ['Bahasa Inggris Sehari-hari', 'Bahasa Inggris', 'mixed', P.maya],
+  ['TOEFL ITP 550', 'TOEFL', 'general', P.citra],
+  ['Fisika Kelas 12', 'Fisika', 'sma_smk', P.dimas],
+  ['Kimia Organik Dasar', 'Kimia', 'sma_smk', P.ayu],
+  ['Biologi Sel dan Genetika', 'Biologi', 'sma_smk', P.fajar],
+  ['Persiapan CPNS 2027', 'Persiapan CPNS', 'general', P.indra],
+  ['Desain UI dari Nol', 'Desain UI', 'mixed', P.kirana],
+  ['JavaScript Modern', 'JavaScript', 'university', P.bima],
+  ['Menulis Esai Beasiswa', 'Menulis Esai', 'mixed', P.laras],
+  ['Pajak untuk Freelancer', 'Pajak', 'general', P.joko],
+]
+
+const FILLER_SEEDS: GroupSeed[] = FILLER.map(([name, topic, targetLevel, owner], i) => ({
+  id: `g-extra-${String(i + 1).padStart(2, '0')}`,
+  name,
+  topic,
+  targetLevel,
+  description: `Grup belajar ${topic} untuk saling bantu dan latihan bersama.`,
+  visibility: i % 5 === 4 ? 'private' : 'public',
+  studentOnly: false,
+  capacity: 20 + (i % 4) * 10,
+  ownerId: owner.uid,
+  activeAgoMin: 60 * 24 * (2 + i),
+  createdAgoDays: 30 + i * 3,
+  members: [[owner, 'owner']],
+}))
+
 /** [pengirim, teks, menit lalu] */
 type Line = [Person, string, number]
 
@@ -276,7 +316,10 @@ function chat(groupId: string, lines: Line[], now: number): MessageDoc[] {
 export function createMockDataset(now: number = Date.now()): MockDataset {
   const groups: GroupDoc[] = []
   const members: MockDataset['members'] = {}
-  for (const { activeAgoMin, createdAgoDays, members: list, ...group } of SEEDS) {
+  for (const { activeAgoMin, createdAgoDays, members: list, ...group } of [
+    ...SEEDS,
+    ...FILLER_SEEDS,
+  ]) {
     const createdAt = minutesAgo(now, createdAgoDays * 24 * 60)
     groups.push({
       ...group,

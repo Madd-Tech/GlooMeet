@@ -7,7 +7,7 @@ import type {
   GroupRole,
   Sanction,
 } from '../../types'
-import { GroupError } from './errors'
+import { GroupError } from './groupErrors'
 import {
   canChangeRole,
   canCreateGroupToday,

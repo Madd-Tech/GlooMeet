@@ -35,7 +35,7 @@ import {
   sanctionDoc,
 } from '../../lib/firestore/paths'
 import type { GroupMember, Message } from '../../types'
-import { GroupError } from './errors'
+import { GroupError } from './groupErrors'
 import { canSeeGroup, nextQuota, type GroupViewer } from './groupRules'
 import {
   checkAccept,
@@ -53,7 +53,7 @@ import {
   checkTransfer,
   memberFromActor,
 } from './serviceGuards'
-import type { GroupsService, Membership, MessageDoc, OnError } from './types'
+import type { GroupsService, JoinBlockers, Membership, MessageDoc, OnError } from './types'
 
 const DEFAULT_PAGE_SIZE = 20
 
@@ -110,7 +110,13 @@ export const firestoreGroupsService: GroupsService = {
     const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE
     const constraints = viewerConstraints(viewer)
     if (options.topic) constraints.push(where('topic', '==', options.topic))
-    if (options.level) constraints.push(where('targetLevel', '==', options.level))
+    if (options.level) {
+      constraints.push(
+        options.level === 'mixed'
+          ? where('targetLevel', '==', 'mixed')
+          : where('targetLevel', 'in', [options.level, 'mixed']),
+      )
+    }
     constraints.push(orderBy('lastActivityAt', 'desc'))
     if (options.cursor) {
       const after = await getDoc(groupDoc(options.cursor))
@@ -228,6 +234,7 @@ export const firestoreGroupsService: GroupsService = {
         'private',
       )
       if (dataOf(request)?.status === 'pending') return
+      // TODO(Batch 5, A): kirim notifikasi "permintaan bergabung baru" ke pemilik dan admin grup.
       const { displayName, photoURL, accountMode } = memberFromActor(actor, 'member')
       tx.set(groupJoinRequest(groupId, actor.uid), {
         id: actor.uid,
@@ -428,6 +435,34 @@ export const firestoreGroupsService: GroupsService = {
 
   watchJoinRequest: (groupId, uid, next, onError) =>
     watchDoc(groupJoinRequest(groupId, uid), next, onError),
+
+  watchJoinBlockers: (groupId, uid, next, onError) => {
+    let isBanned: boolean | undefined
+    let sanction: JoinBlockers['sanction'] | undefined
+    const emit = () => {
+      if (isBanned !== undefined && sanction !== undefined) next({ isBanned, sanction })
+    }
+    const stopBan = watchDoc(
+      groupBan(groupId, uid),
+      (ban) => {
+        isBanned = ban !== null
+        emit()
+      },
+      onError,
+    )
+    const stopSanction = watchDoc(
+      sanctionDoc(uid),
+      (value) => {
+        sanction = value
+        emit()
+      },
+      onError,
+    )
+    return () => {
+      stopBan()
+      stopSanction()
+    }
+  },
 
   watchPendingJoinRequests: (groupId, next, onError) =>
     watchQuery(

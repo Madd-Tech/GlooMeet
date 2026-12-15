@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useAuth } from '../auth'
-import { GroupError } from './errors'
+import { GroupError } from './groupErrors'
 import { groupViewer, type GroupViewer } from './groupRules'
 import { groupsService } from './service'
 import type {

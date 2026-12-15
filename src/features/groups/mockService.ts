@@ -1,6 +1,6 @@
 import { Timestamp } from 'firebase/firestore'
 import type { GroupCreateQuota, Sanction, TextMessage } from '../../types'
-import { GroupError } from './errors'
+import { GroupError } from './groupErrors'
 import { canSeeGroup, nextQuota, type GroupViewer } from './groupRules'
 import { createMockDataset, type MockDataset } from './mockData'
 import {
@@ -128,7 +128,9 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
       const pageSize = opts.pageSize ?? DEFAULT_PAGE_SIZE
       let list = visibleGroups(viewer)
       if (opts.topic) list = list.filter((g) => g.topic === opts.topic)
-      if (opts.level) list = list.filter((g) => g.targetLevel === opts.level)
+      if (opts.level) {
+        list = list.filter((g) => g.targetLevel === opts.level || g.targetLevel === 'mixed')
+      }
       const start = opts.cursor ? list.findIndex((g) => g.id === opts.cursor) + 1 : 0
       const page = list.slice(start, start + pageSize)
       return {
@@ -213,6 +215,7 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
           'private',
         )
         if (findRequest(groupId, actor.uid)?.status === 'pending') return
+        // TODO(Batch 5, A): kirim notifikasi "permintaan bergabung baru" ke pemilik dan admin grup.
         const { displayName, photoURL, accountMode } = memberFromActor(actor, 'member')
         data.joinRequests[groupId] = [
           ...requestsOf(groupId).filter((r) => r.uid !== actor.uid),
@@ -356,6 +359,13 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
 
     watchJoinRequest: (groupId, uid, next, onError) =>
       watch(() => findRequest(groupId, uid), next, onError),
+
+    watchJoinBlockers: (groupId, uid, next, onError) =>
+      watch(
+        () => ({ isBanned: bansOf(groupId).includes(uid), sanction: sanctionOf(uid) }),
+        next,
+        onError,
+      ),
 
     watchPendingJoinRequests: (groupId, next, onError) =>
       watch(() => requestsOf(groupId).filter((r) => r.status === 'pending'), next, onError),

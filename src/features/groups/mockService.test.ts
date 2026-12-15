@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AccountMode } from '../../types'
-import { isGroupError } from './errors'
+import { isGroupError } from './groupErrors'
 import { createMockDataset, MOCK_ADULT_UID, MOCK_STUDENT_UID } from './mockData'
 import { createMockGroupsService } from './mockService'
 import type {
@@ -8,6 +8,7 @@ import type {
   GroupJoinRequestDoc,
   GroupMemberDoc,
   GroupsService,
+  JoinBlockers,
   Membership,
   MessageDoc,
   NewGroup,
@@ -56,6 +57,22 @@ const draft: NewGroup = {
   capacity: 10,
 }
 
+describe('mockService: filter Jelajah', () => {
+  it('filter jenjang ikut menampilkan grup Campuran', async () => {
+    const page = await setup().listGroups(rizky.viewer, { level: 'university', pageSize: 50 })
+    const levels = new Set(page.groups.map((g) => g.targetLevel))
+    expect(levels.has('university')).toBe(true)
+    expect(levels.has('mixed')).toBe(true)
+    expect([...levels].every((l) => l === 'university' || l === 'mixed')).toBe(true)
+  })
+
+  it('lebih dari 20 grup untuk akun dewasa, jadi ada halaman kedua', async () => {
+    const page = await setup().listGroups(rizky.viewer, { pageSize: 20 })
+    expect(page.groups).toHaveLength(20)
+    expect(page.nextCursor).not.toBeNull()
+  })
+})
+
 describe('mockService: data contoh', () => {
   it('memberCount sama dengan jumlah anggota', () => {
     const data = createMockDataset(NOW)
@@ -100,6 +117,32 @@ describe('mockService: bergabung dan keluar', () => {
 
   it('grup penuh menolak', async () => {
     await expectError(setup().joinPublicGroup(rizky, 'g-kalkulus-penuh'), 'full')
+  })
+
+  it('dua orang menekan Gabung bersamaan saat sisa satu kursi: hanya satu yang masuk', async () => {
+    const service = setup()
+    const groupId = await service.createGroup(newcomer, { ...draft, capacity: 2 })
+    const dimas = actor('u-dimas', 'adult')
+    const results = await Promise.allSettled([
+      service.joinPublicGroup(rizky, groupId),
+      service.joinPublicGroup(dimas, groupId),
+    ])
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    const rejected = results.find((r) => r.status === 'rejected')
+    expect(isGroupError(rejected?.reason, 'full')).toBe(true)
+    expect((await service.getGroup(groupId))?.memberCount).toBe(2)
+  })
+
+  it('watchJoinBlockers membaca ban grup dan sanksi', async () => {
+    const service = setup()
+    const banned = await first<JoinBlockers>((next) =>
+      service.watchJoinBlockers('g-basis-data', 'u-nanda', next),
+    )
+    expect(banned.isBanned).toBe(true)
+    const clean = await first<JoinBlockers>((next) =>
+      service.watchJoinBlockers('g-statistika', rizky.uid, next),
+    )
+    expect(clean).toEqual({ isBanned: false, sanction: null })
   })
 
   it('khusus pelajar menolak akun dewasa', async () => {

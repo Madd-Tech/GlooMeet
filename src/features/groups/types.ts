@@ -5,6 +5,7 @@ import type {
   GroupRole,
   GroupTargetLevel,
   Message,
+  Sanction,
   UserProfile,
 } from '../../types'
 import type { WithId } from '../../lib/firestore/converter'
@@ -47,6 +48,7 @@ export type GroupSettingsUpdate = Partial<
 
 export interface ListGroupsOptions {
   topic?: string
+  /** Jenjang. Grup 'mixed' (Campuran) ikut muncul di setiap jenjang. */
   level?: GroupTargetLevel
   /** `nextCursor` dari halaman sebelumnya. */
   cursor?: string | null
@@ -58,6 +60,14 @@ export interface GroupPage {
   groups: GroupDoc[]
   /** `null` = tidak ada halaman berikutnya. */
   nextCursor: string | null
+}
+
+/** Hal di luar grup yang menghalangi user bergabung (dibaca untuk `canJoinGroup`). */
+export interface JoinBlockers {
+  /** Ada dokumen `groups/{id}/bans/{uid}`. */
+  isBanned: boolean
+  /** Dokumen `sanctions/{uid}`, `null` bila tidak ada. */
+  sanction: Pick<Sanction, 'level' | 'until'> | null
 }
 
 export type Unsubscribe = () => void
@@ -121,6 +131,13 @@ export interface GroupsService {
     groupId: string,
     uid: string,
     next: (request: GroupJoinRequestDoc | null) => void,
+    onError?: OnError,
+  ): Unsubscribe
+  /** Ban grup dan sanksi platform milik `uid` (user hanya boleh membaca miliknya sendiri). */
+  watchJoinBlockers(
+    groupId: string,
+    uid: string,
+    next: (blockers: JoinBlockers) => void,
     onError?: OnError,
   ): Unsubscribe
   /** Permintaan bergabung yang masih pending (untuk admin). */

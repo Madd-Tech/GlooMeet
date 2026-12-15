@@ -11,12 +11,16 @@ export {
   type UseGroupMessagesResult,
 } from './useGroupMessages'
 
+export { useJoinState, type UseJoinStateResult } from './useJoinState'
+
 // Aksi
 export { useGroupActions, type GroupActions } from './useGroupActions'
-export { GroupError, groupErrorMessage, isGroupError } from './errors'
+export { GroupError, groupErrorMessage, isGroupError, joinErrorMessage } from './groupErrors'
 
 // Aturan murni
 export * from './groupRules'
+export * from './joinState'
+export * from './exploreGroups'
 
 // Tipe
 export type {
@@ -27,6 +31,7 @@ export type {
   GroupMemberDoc,
   GroupPage,
   GroupSettingsUpdate,
+  JoinBlockers,
   ListGroupsOptions,
   Membership,
   MessageDoc,

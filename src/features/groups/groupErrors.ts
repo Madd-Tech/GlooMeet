@@ -1,6 +1,9 @@
 import type { GroupErrorCode } from './types'
 
-/** Kesalahan dari service grup. Tampilkan ke user lewat `groupErrorMessage(error.code)`. */
+/**
+ * Kesalahan dari service grup. Tampilkan ke user lewat `groupErrorMessage(error)`, atau
+ * `joinErrorMessage(error)` untuk aksi bergabung. Semua layar memakai pemetaan di file ini.
+ */
 export class GroupError extends Error {
   readonly code: GroupErrorCode
 
@@ -33,6 +36,18 @@ const MESSAGES: Record<GroupErrorCode, string> = {
 export function groupErrorMessage(error: unknown): string {
   if (error instanceof GroupError) return MESSAGES[error.code]
   return 'Terjadi kendala. Coba lagi sebentar lagi.'
+}
+
+/**
+ * Pesan untuk aksi Gabung atau Minta bergabung. Tombol aksi sudah mengikuti
+ * `canJoinGroup()`, jadi `full` di sini berarti kursi terakhir baru saja diambil
+ * orang lain di antara layar dimuat dan tombol ditekan.
+ */
+export function joinErrorMessage(error: unknown): string {
+  if (error instanceof GroupError && error.code === 'full') {
+    return 'Grup baru saja penuh. Coba cari grup lain yang mirip, ya.'
+  }
+  return groupErrorMessage(error)
 }
 
 export function isGroupError(error: unknown, code?: GroupErrorCode): error is GroupError {
