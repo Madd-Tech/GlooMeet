@@ -22,3 +22,6 @@ export { RadioCard } from './RadioCard'
 export type { RadioCardProps } from './RadioCard'
 export { Skeleton } from './Skeleton'
 export type { SkeletonProps } from './Skeleton'
+
+export { SegmentedControl } from './SegmentedControl'
+export { Slider } from './Slider'
