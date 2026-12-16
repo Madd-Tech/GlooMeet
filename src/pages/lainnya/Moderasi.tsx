@@ -139,7 +139,7 @@ function QueueList({ filter, onRetry }: { filter: QueueFilter; onRetry: () => vo
           <span className="text-caption text-muted">Prioritas tinggi</span>
         </Card>
       </div>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-2 xl:grid-cols-3">
         {reports.map((r) => (
           <li key={r.id}>
             <ReportCard report={r} />
@@ -156,7 +156,7 @@ function ReportCard({ report }: { report: ReportDoc }) {
   return (
     <Card
       to={`/moderasi/${report.id}`}
-      className={cn('press flex flex-col gap-2 wrap-anywhere', high && 'ring-2 ring-err')}
+      className={cn('press flex h-full flex-col gap-2 wrap-anywhere', high && 'ring-2 ring-err')}
     >
       <span className="flex flex-wrap items-center gap-1.5">
         {high && <PriorityChip report={report} />}

@@ -150,7 +150,7 @@ export default function JelajahGrup() {
   )
 
   const listColumn = (
-    <div className="flex min-w-0 flex-col gap-5 pb-8 md:border-r md:border-line">
+    <div className="@container flex min-w-0 flex-col gap-5 pb-8">
       <PageHeader
         title="Jelajah grup"
         back
@@ -210,7 +210,10 @@ export default function JelajahGrup() {
           </div>
           <ul className="m-0 flex list-none snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-3">
             {recommended.map((group) => (
-              <li key={group.id} className="w-64 max-w-full shrink-0 snap-start">
+              <li
+                key={group.id}
+                className="w-64 max-w-full shrink-0 snap-start @2xl:w-[calc((100%-var(--spacing)*3)/2)] @4xl:w-[calc((100%-var(--spacing)*6)/3)]"
+              >
                 <GroupCard {...cardProps(group)} recommendation className="h-full" />
               </li>
             ))}
@@ -273,10 +276,10 @@ export default function JelajahGrup() {
             {createButton}
           </EmptyState>
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 @2xl:grid-cols-2 @5xl:grid-cols-3">
             {visible.map((group) => (
               <li key={group.id}>
-                <GroupCard {...cardProps(group)} />
+                <GroupCard {...cardProps(group)} className="h-full" />
               </li>
             ))}
           </ul>
@@ -326,21 +329,16 @@ export default function JelajahGrup() {
     </div>
   )
 
-  if (!isTablet) return listColumn
+  if (!isTablet || !selectedId) return listColumn
 
   return (
-    // Kolom daftar lebih lebar dari prototipe (380/460) supaya kartu rekomendasi tidak
-    // terpotong di tepi panel detail; mulai xl, dua kartu tampil utuh.
-    <div className="grid min-h-svh grid-cols-[calc(var(--spacing)*100)_minmax(0,1fr)] lg:grid-cols-[calc(var(--spacing)*130)_minmax(0,1fr)] xl:grid-cols-[calc(var(--spacing)*160)_minmax(0,1fr)]">
+    <div className="grid min-h-svh grid-cols-2 lg:grid-cols-[3fr_2fr]">
       {listColumn}
-      <section aria-label="Detail grup" className="sticky top-0 h-svh overflow-y-auto">
-        {selectedId ? (
-          <GroupDetailPane key={selectedId} groupId={selectedId} variant="pane" />
-        ) : (
-          <p className="m-0 px-6 pt-24 text-center text-small text-muted">
-            Pilih grup di sebelah kiri untuk melihat detailnya.
-          </p>
-        )}
+      <section
+        aria-label="Detail grup"
+        className="sticky top-0 h-dvh min-w-0 overflow-y-auto border-l border-line"
+      >
+        <GroupDetailPane key={selectedId} groupId={selectedId} variant="pane" />
       </section>
     </div>
   )

@@ -59,7 +59,12 @@ function ReportReview() {
 
   return (
     <div className="flex flex-col">
-      <PageHeader className={isMockAuth ? 'pt-8' : undefined} title="Tinjau laporan" back="/moderasi" backLabel="Kembali ke antrean" />
+      <PageHeader
+        className={isMockAuth ? 'pt-8' : undefined}
+        title="Tinjau laporan"
+        back="/moderasi"
+        backLabel="Kembali ke antrean"
+      />
       <div className="flex flex-col gap-4 px-4 pb-8">
         {loading ? (
           <div role="status" aria-label="Memuat laporan" className="flex flex-col gap-3">
@@ -83,38 +88,46 @@ function ReportBody({ report }: { report: ReportDoc }) {
   const closed = isClosedReport(report.status)
   const reporter = MODE_LABEL[report.reporterMode]
   return (
-    <>
-      <div className="flex flex-col gap-1.5">
-        <span className="flex flex-wrap items-center gap-1.5">
-          {report.priority === 'high' && <PriorityChip report={report} long />}
-          <Chip>{targetLabel(report.target)}</Chip>
-          <Chip className="bg-surface-2">{STATUS_LABELS[report.status]}</Chip>
-          <span className="num text-caption text-muted">{formatRelatif(report.createdAt)}</span>
-        </span>
-        <h2 className="m-0 font-display text-title font-semibold">{CATEGORY_LABELS[report.category]}</h2>
-        <span className="text-small text-muted">
-          Dilaporkan oleh {reporter} · identitas pelapor tidak ditampilkan ke terlapor
-        </span>
+    <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <span className="flex flex-wrap items-center gap-1.5">
+            {report.priority === 'high' && <PriorityChip report={report} long />}
+            <Chip>{targetLabel(report.target)}</Chip>
+            <Chip className="bg-surface-2">{STATUS_LABELS[report.status]}</Chip>
+            <span className="num text-caption text-muted">{formatRelatif(report.createdAt)}</span>
+          </span>
+          <h2 className="m-0 font-display text-title font-semibold">
+            {CATEGORY_LABELS[report.category]}
+          </h2>
+          <span className="text-small text-muted">
+            Dilaporkan oleh {reporter} · identitas pelapor tidak ditampilkan ke terlapor
+          </span>
+        </div>
+
+        {report.evidence.note && (
+          <section aria-labelledby="catatan-pelapor" className="flex flex-col gap-1">
+            <h3 id="catatan-pelapor" className="m-0 text-small font-semibold">
+              Catatan pelapor
+            </h3>
+            <p className="m-0 text-body whitespace-pre-line wrap-anywhere">
+              {report.evidence.note}
+            </p>
+          </section>
+        )}
+
+        <Evidence report={report} />
+        {report.reportedUid && <AboutReported report={report} uid={report.reportedUid} />}
       </div>
-
-      {report.evidence.note && (
-        <section aria-labelledby="catatan-pelapor" className="flex flex-col gap-1">
-          <h3 id="catatan-pelapor" className="m-0 text-small font-semibold">
-            Catatan pelapor
-          </h3>
-          <p className="m-0 text-body whitespace-pre-line wrap-anywhere">{report.evidence.note}</p>
-        </section>
-      )}
-
-      <Evidence report={report} />
-      {report.reportedUid && <AboutReported report={report} uid={report.reportedUid} />}
-      {report.actions && report.actions.length > 0 && <ActionLog actions={report.actions} />}
-      {!closed && <DecisionForm report={report} />}
-      {/* Selalu terpasang supaya pembaca layar mengumumkan hasil saat form tertutup. */}
-      <p role="status" className="m-0 text-small font-medium empty:hidden">
-        {closed && report.decision ? outcomeText(report.decision) : ''}
-      </p>
-    </>
+      <div className="flex min-w-0 flex-col gap-4">
+        {report.actions && report.actions.length > 0 && <ActionLog actions={report.actions} />}
+        {!closed && <DecisionForm report={report} />}
+        {/* Selalu terpasang supaya pembaca layar mengumumkan hasil saat form tertutup. */}
+        <p role="status" className="m-0 text-small font-medium empty:hidden">
+          {closed && report.decision ? outcomeText(report.decision) : ''}
+        </p>
+      </div>
+    </div>
   )
 }
 
@@ -182,7 +195,7 @@ function Evidence({ report }: { report: ReportDoc }) {
         <Button
           variant="link"
           size="sm"
-          className="self-start"
+          className="max-w-full self-start text-left whitespace-normal"
           aria-expanded={showContext}
           onClick={() => setShowContext((v) => !v)}
         >
@@ -200,9 +213,7 @@ function AboutReported({ report, uid }: { report: ReportDoc; uid: string }) {
   const historyText =
     history.length === 0
       ? 'Belum ada'
-      : history
-          .map((h) => `${LEVEL_LABELS[h.level]} (${formatTanggal(h.createdAt)})`)
-          .join(', ')
+      : history.map((h) => `${LEVEL_LABELS[h.level]} (${formatTanggal(h.createdAt)})`).join(', ')
   const othersText =
     others.length === 0
       ? 'Tidak ada'
@@ -325,11 +336,12 @@ function DecisionForm({ report }: { report: ReportDoc }) {
 
   return (
     <section aria-labelledby="keputusan" className="flex flex-col gap-3">
-      <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
+      <fieldset className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
         <legend id="keputusan" className="mb-2 p-0 text-body font-semibold">
           Sanksi bertingkat
         </legend>
-        <RadioCard className="rounded-field bg-surface has-checked:bg-hl-soft"
+        <RadioCard
+          className="rounded-field bg-surface has-checked:bg-hl-soft"
           name="keputusan"
           value="dismiss"
           checked={picked === 'dismiss'}
@@ -339,7 +351,8 @@ function DecisionForm({ report }: { report: ReportDoc }) {
           description="Tidak melanggar aturan. Laporan ditutup tanpa tindakan."
         />
         {SANCTION_LEVELS.map((level) => (
-          <RadioCard className="rounded-field bg-surface has-checked:bg-hl-soft"
+          <RadioCard
+            className="rounded-field bg-surface has-checked:bg-hl-soft"
             key={level}
             name="keputusan"
             value={level}
@@ -397,7 +410,12 @@ function DecisionForm({ report }: { report: ReportDoc }) {
       </p>
 
       <div className="flex flex-wrap gap-2">
-        <Button className="flex-1" loading={busy === 'apply'} disabled={!!busy} onClick={() => run('apply')}>
+        <Button
+          className="flex-1"
+          loading={busy === 'apply'}
+          disabled={!!busy}
+          onClick={() => run('apply')}
+        >
           {picked === 'dismiss' ? 'Tolak laporan' : 'Terapkan sanksi'}
         </Button>
         {canDelete && (

@@ -189,8 +189,11 @@ function CreateGroupFormView({
         </p>
       )}
 
-      <fieldset disabled={quotaReached} className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
-        <Card as="section" className="flex flex-col gap-4">
+      <fieldset
+        disabled={quotaReached}
+        className="m-0 grid min-w-0 grid-cols-1 items-start gap-5 border-0 p-0 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+      >
+        <Card as="section" className="flex min-w-0 flex-col gap-4">
           <h2 className="m-0 flex items-center gap-2 font-display text-body font-medium">
             <span className="num grid size-7 place-items-center rounded-pill bg-acc text-acc-ink">
               1
@@ -265,7 +268,7 @@ function CreateGroupFormView({
             error={shown('description')}
           />
         </Card>
-        <Card as="section" className="flex flex-col gap-4">
+        <Card as="section" className="flex min-w-0 flex-col gap-4">
           <h2 className="m-0 flex items-center gap-2 font-display text-body font-medium">
             <span className="num grid size-7 place-items-center rounded-pill bg-acc text-acc-ink">
               2
@@ -334,8 +337,13 @@ function CreateGroupFormView({
         </div>
       )}
 
-      <div className="action-dock -mx-4">
-        <Button type="submit" className="w-full" loading={busy !== 'idle'} disabled={quotaReached}>
+      <div className="action-dock -mx-4 md:flex md:justify-end">
+        <Button
+          type="submit"
+          className="w-full md:max-w-sm"
+          loading={busy !== 'idle'}
+          disabled={quotaReached}
+        >
           Buat grup
         </Button>
       </div>

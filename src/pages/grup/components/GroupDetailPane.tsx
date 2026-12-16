@@ -152,16 +152,18 @@ export function GroupDetailPane({ groupId, variant = 'page' }: GroupDetailPanePr
   const percent = Math.min(100, Math.round((group.memberCount / group.capacity) * 100))
 
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className="@container flex min-h-svh flex-col md:min-h-0">
       {header}
-      <div className="flex flex-1 flex-col gap-5 px-4 pt-1 pb-6">
-        <section className="flex flex-col gap-3">
+      <div className="flex flex-1 flex-col gap-5 px-4 pt-1 pb-6 md:flex-none @2xl:grid @2xl:grid-cols-2 @2xl:items-start">
+        <section className="flex min-w-0 flex-col gap-3 @2xl:row-span-2 @2xl:rounded-card @2xl:bg-surface @2xl:p-5">
           <div className="flex items-center gap-3.5">
             <span aria-hidden>
               <Avatar name={group.name} size="lg" shape="rounded" />
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-1">
-              <h2 className="m-0 font-display text-title font-semibold wrap-anywhere">{group.name}</h2>
+              <h2 className="m-0 font-display text-title font-semibold wrap-anywhere">
+                {group.name}
+              </h2>
               <span className="num text-caption text-muted">
                 Dibuat {formatTanggal(group.createdAt)}
               </span>
@@ -201,7 +203,7 @@ export function GroupDetailPane({ groupId, variant = 'page' }: GroupDetailPanePr
           <h3 id={`tentang-${group.id}`} className="m-0 font-display text-title font-medium">
             Tentang grup
           </h3>
-          <p className="m-0 text-body whitespace-pre-line">
+          <p className="m-0 text-body whitespace-pre-line wrap-anywhere">
             {group.description || 'Pemilik grup belum menulis deskripsi.'}
           </p>
         </section>
@@ -212,11 +214,13 @@ export function GroupDetailPane({ groupId, variant = 'page' }: GroupDetailPanePr
           onShowAll={() => setSheet('members')}
         />
 
-        <UpcomingSessionsSlot groupId={group.id} />
+        <div className="min-w-0 @2xl:col-span-2">
+          <UpcomingSessionsSlot groupId={group.id} />
+        </div>
       </div>
 
       {action && (
-        <div className="action-dock">
+        <div className="action-dock @2xl:ml-auto @2xl:w-full @2xl:max-w-sm">
           <JoinActionBlock
             action={action}
             group={group}
@@ -378,9 +382,7 @@ function JoinActionBlock({
       )
     case 'blocked':
       return (
-        <p className="m-0 rounded-tile bg-surface p-3 text-small">
-          {BLOCKED_TEXT[action.reason]}
-        </p>
+        <p className="m-0 rounded-tile bg-surface p-3 text-small">{BLOCKED_TEXT[action.reason]}</p>
       )
   }
 }

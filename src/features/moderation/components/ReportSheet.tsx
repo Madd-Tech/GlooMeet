@@ -126,6 +126,7 @@ function ReportSheetBody({ subject, onClose }: ReportSheetProps) {
 
   return (
     <Sheet
+      className="md:max-w-2xl"
       open
       onClose={close}
       title={sheetTitle(subject)}
@@ -148,7 +149,7 @@ function ReportSheetBody({ subject, onClose }: ReportSheetProps) {
           void submit()
         }}
       >
-        <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+        <fieldset className="m-0 grid min-w-0 grid-cols-1 gap-1 border-0 p-0 md:grid-cols-2">
           <legend className="mb-2 p-0 text-label font-medium text-ink">Alasan laporan</legend>
           {REPORT_CATEGORIES.map((key) => (
             <RadioCard
