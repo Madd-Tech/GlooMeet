@@ -220,7 +220,7 @@ export function GroupDetailPane({ groupId, variant = 'page' }: GroupDetailPanePr
       </div>
 
       {action && (
-        <div className="action-dock @2xl:ml-auto @2xl:w-full @2xl:max-w-sm">
+        <div className="action-dock border-0 bg-transparent shadow-none @2xl:ml-auto @2xl:w-full @2xl:max-w-sm">
           <JoinActionBlock
             action={action}
             group={group}

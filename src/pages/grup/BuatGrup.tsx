@@ -80,7 +80,7 @@ export default function BuatGrup() {
   }
 
   return (
-    <div className="flex flex-col gap-4 pb-10">
+    <div className="flex flex-1 flex-col gap-4 md:-mb-10">
       <PageHeader title="Buat grup" back backFallback="/grup" backLabel="Kembali" />
       {gate.loading ? (
         <div className="flex flex-col gap-4 px-4" aria-busy="true" aria-label="Memuat form">
@@ -181,7 +181,7 @@ function CreateGroupFormView({
     <form
       noValidate
       onSubmit={submit}
-      className="flex flex-col gap-4 px-4 [&_:focus]:scroll-mb-52 md:[&_:focus]:scroll-mb-24"
+      className="flex flex-1 flex-col gap-4 px-4 [&_:focus]:scroll-mb-52 md:[&_:focus]:scroll-mb-24"
     >
       {quotaReached && (
         <p role="status" className="m-0 rounded-tile bg-hl-soft p-3.5 text-small shadow-soft">
@@ -337,10 +337,10 @@ function CreateGroupFormView({
         </div>
       )}
 
-      <div className="action-dock -mx-4 md:flex md:justify-end">
+      <div className="action-dock pointer-events-none -mx-4 mt-auto border-0 bg-transparent shadow-none md:flex md:justify-end">
         <Button
           type="submit"
-          className="w-full md:max-w-sm"
+          className="pointer-events-auto w-full md:max-w-sm"
           loading={busy !== 'idle'}
           disabled={quotaReached}
         >
