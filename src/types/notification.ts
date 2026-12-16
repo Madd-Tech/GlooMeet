@@ -1,21 +1,32 @@
 import type { Timestamp } from 'firebase/firestore'
 
-export type NotificationType =
-  | 'session_reminder'
+export type StoredNotificationType =
   | 'chat_request'
+  | 'chat_request_accepted'
+  | 'group_join_result'
+  | 'sanction'
+  | 'session_cancelled'
+  | 'session_updated'
   | 'approval_pending'
   | 'affinity_progress'
   | 'affinity_special'
-  | 'group_join_request'
 
-/** Dokumen `users/{uid}/notifications/{id}`. Ditulis server; klien hanya mengubah `read`. */
+export type DerivedNotificationType = 'session_reminder' | 'thread_reply' | 'group_join_request'
+export type NotificationType = StoredNotificationType | DerivedNotificationType
+
+/** notifications/{uid}/items/{id}. Teks dan tujuan ditentukan registry klien. */
 export interface Notification {
   id: string
-  type: NotificationType
-  title: string
-  body: string
-  /** Path di aplikasi yang dibuka saat notifikasi diklik, mis. '/grup/abc/chat'. */
-  link?: string
+  type: StoredNotificationType
+  fromUid: string
+  ref: {
+    groupId?: string
+    chatId?: string
+    requestId?: string
+    sessionId?: string
+    threadId?: string
+  }
+  result?: 'accepted' | 'rejected'
   read: boolean
   createdAt: Timestamp
 }
