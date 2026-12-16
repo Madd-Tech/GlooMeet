@@ -30,6 +30,17 @@ async function setup(mode: 'student' | 'adult' = 'adult') {
   const { peers, group } = mockPeers(uid)
   return { dm, paths, store, uid, peers, group }
 }
+it('menampilkan nama dan peran penerima dari grup bersama tanpa profil lengkap', async () => {
+  const { dm, peers, group, uid } = await setup()
+  const target = peers[2]
+  const result = await dm.getChatRequestEligibility(target.uid, { originGroupId: group.id })
+  expect(result.origins).toContainEqual({
+    group: expect.objectContaining({ id: group.id }),
+    target: { displayName: target.displayName, photoURL: target.photoURL, role: target.role },
+  })
+  expect((await dm.getChatRequestEligibility(uid)).origins).toEqual([])
+  expect((await dm.getChatRequestEligibility('asing')).origins).toEqual([])
+})
 it.each(['adult', 'student'] as const)(
   'mengirim secara atomik dan membatasi akun %s',
   async (mode) => {

@@ -7,7 +7,7 @@ import {
 } from '../../lib/firestore/paths'
 import { dayKey } from '../../lib/date'
 import { canDirectMessage } from '../../lib/accountRules'
-import type { Chat, Group } from '../../types'
+import type { Chat, Group, GroupMember } from '../../types'
 import { actor, newItem, store, type Unit } from '../messaging/store'
 import { activeSanction } from '../groups/groupRules'
 import { isMockAuth, mockStatus } from '../auth/mockUsers'
@@ -29,6 +29,14 @@ import {
 } from '../messaging/messagingRules'
 import { notify } from '../notifications/service'
 import { now } from '../sessions/clock'
+
+export interface ChatRequestEligibility {
+  status: ReturnType<typeof canSendChatRequest>
+  sharedGroups: Group[]
+  origins: { group: Group; target: Pick<GroupMember, 'displayName' | 'photoURL' | 'role'> }[]
+  remaining: number
+  retryAt: Date | null
+}
 
 type Reader = Pick<Unit, 'read'>
 async function shared(reader: Reader, uid: string, other: string, ids: string[]) {
@@ -85,9 +93,13 @@ async function assess(
     eligibility: {
       status,
       sharedGroups: groups,
+      origins: pairs.map(({ group, target: { displayName, photoURL, role } }) => ({
+        group,
+        target: { displayName, photoURL, role },
+      })),
       remaining,
       retryAt: retry > time ? new Date(retry) : null,
-    },
+    } satisfies ChatRequestEligibility,
   }
 }
 
@@ -95,8 +107,13 @@ async function assess(
 export async function getChatRequestEligibility(
   toUid: string,
   { originGroupId }: { originGroupId?: string } = {},
-) {
-  const empty = { sharedGroups: [] as Group[], remaining: 0, retryAt: null }
+): Promise<ChatRequestEligibility> {
+  const empty = {
+    sharedGroups: [],
+    origins: [],
+    remaining: 0,
+    retryAt: null,
+  }
   const user = currentIdentity()
   if (!user?.emailVerified || (isMockAuth && mockStatus() !== 'ready'))
     return { ...empty, status: 'limited_mode' as const }
