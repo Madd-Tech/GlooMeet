@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, SearchX, ChevronDown, Sparkles, Search } from 'lucide-react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../../components/layout'
 import { Button, Chip, Input, RadioCard, Sheet, Skeleton } from '../../components/ui'
@@ -150,7 +150,7 @@ export default function JelajahGrup() {
   )
 
   const listColumn = (
-    <div className="flex min-w-0 flex-col gap-5 pb-8 md:border-r md:border-line">
+    <div className="@container flex min-w-0 flex-col gap-5 pb-8">
       <PageHeader
         title="Jelajah grup"
         back
@@ -166,19 +166,28 @@ export default function JelajahGrup() {
       )}
 
       <div className="flex flex-col gap-3 px-4">
-        <Input
-          type="search"
-          label="Cari grup"
-          placeholder="Contoh: basis data"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute bottom-3.5 left-4 z-10 size-5 text-muted"
+          />
+          <Input
+            className="bg-surface pl-11"
+            type="search"
+            label="Cari grup"
+            placeholder="Cari nama grup atau topik"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Chip selected={topic !== null} onSelectedChange={() => setSheet('topic')}>
+          <Chip shape="tag" selected={topic !== null} onSelectedChange={() => setSheet('topic')}>
             {topic ?? 'Topik'}
+            <ChevronDown aria-hidden />
           </Chip>
-          <Chip selected={level !== null} onSelectedChange={() => setSheet('level')}>
+          <Chip shape="tag" selected={level !== null} onSelectedChange={() => setSheet('level')}>
             {level ? LEVEL_LABEL[level] : 'Jenjang'}
+            <ChevronDown aria-hidden />
           </Chip>
           {anyFilter && (
             <Button variant="link" size="sm" onClick={resetFilters}>
@@ -191,15 +200,21 @@ export default function JelajahGrup() {
       {recommended.length > 0 && (
         <section aria-labelledby="rekomendasi-h" className="flex flex-col gap-2">
           <div className="flex flex-col gap-0.5 px-4">
-            <h2 id="rekomendasi-h" className="m-0 text-title font-semibold">
-              Rekomendasi untukmu
+            <h2
+              id="rekomendasi-h"
+              className="m-0 flex items-center gap-2 font-display text-lead font-semibold"
+            >
+              <Sparkles aria-hidden className="size-4" /> Rekomendasi untukmu
             </h2>
             <p className="m-0 text-caption text-muted">Dipilih dari minat di profilmu.</p>
           </div>
-          <ul className="m-0 flex list-none snap-x gap-3 overflow-x-auto px-4 pt-1 pb-3">
+          <ul className="m-0 flex list-none snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pt-1 pb-3">
             {recommended.map((group) => (
-              <li key={group.id} className="w-72 shrink-0 snap-start">
-                <GroupCard {...cardProps(group)} className="h-full" />
+              <li
+                key={group.id}
+                className="w-64 max-w-full shrink-0 snap-start @2xl:w-[calc((100%-var(--spacing)*3)/2)] @4xl:w-[calc((100%-var(--spacing)*6)/3)]"
+              >
+                <GroupCard {...cardProps(group)} recommendation className="h-full" />
               </li>
             ))}
           </ul>
@@ -261,10 +276,10 @@ export default function JelajahGrup() {
             {createButton}
           </EmptyState>
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 @2xl:grid-cols-2 @5xl:grid-cols-3">
             {visible.map((group) => (
               <li key={group.id}>
-                <GroupCard {...cardProps(group)} />
+                <GroupCard {...cardProps(group)} className="h-full" />
               </li>
             ))}
           </ul>
@@ -314,21 +329,16 @@ export default function JelajahGrup() {
     </div>
   )
 
-  if (!isTablet) return listColumn
+  if (!isTablet || !selectedId) return listColumn
 
   return (
-    // Kolom daftar lebih lebar dari prototipe (380/460) supaya kartu rekomendasi tidak
-    // terpotong di tepi panel detail; mulai xl, dua kartu tampil utuh.
-    <div className="grid min-h-svh grid-cols-[400px_minmax(0,1fr)] lg:grid-cols-[520px_minmax(0,1fr)] xl:grid-cols-[640px_minmax(0,1fr)]">
+    <div className="grid min-h-svh grid-cols-2 lg:grid-cols-[3fr_2fr]">
       {listColumn}
-      <section aria-label="Detail grup" className="sticky top-0 h-svh overflow-y-auto">
-        {selectedId ? (
-          <GroupDetailPane key={selectedId} groupId={selectedId} variant="pane" />
-        ) : (
-          <p className="m-0 px-6 pt-24 text-center text-small text-muted">
-            Pilih grup di sebelah kiri untuk melihat detailnya.
-          </p>
-        )}
+      <section
+        aria-label="Detail grup"
+        className="sticky top-0 h-dvh min-w-0 overflow-y-auto border-l border-line"
+      >
+        <GroupDetailPane key={selectedId} groupId={selectedId} variant="pane" />
       </section>
     </div>
   )
@@ -345,7 +355,8 @@ function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-card bg-surface px-5 py-10 text-center shadow-soft">
-      <h3 className="m-0 text-title font-semibold">{title}</h3>
+      <SearchX aria-hidden className="size-8 text-muted" />
+      <h3 className="m-0 font-display text-title font-semibold">{title}</h3>
       <p className="m-0 text-small text-muted">{text}</p>
       <div className="flex flex-wrap justify-center gap-2">{children}</div>
     </div>

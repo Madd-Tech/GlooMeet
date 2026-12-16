@@ -173,24 +173,389 @@ service cloud.firestore {
     }
     // ===== akhir users (Batch 1) ================================================
 
-    match /groups/{g} {
-      allow read: if signedIn() && (resource.data.publik || isMember(g));
-      allow create: if signedIn() && request.resource.data.adminUid == me();
-      allow update, delete: if isAdmin(g);
+    // ===== grup dan moderasi (Batch 2) ==========================================
+    // Batch 2 hanya mengubah blok match koleksi grup/moderasi dan fungsi berawalan
+    // "group" atau "mod". Tipe dokumen: src/types/group.ts, message.ts, moderation.ts.
+    // Penulis: src/features/groups/firestoreService.ts dan moderation/firestoreService.ts.
 
-     match /members/{uid} {
-  allow read: if isMember(g);
-  allow create: if me() == uid
-    && (get(/databases/$(database)/documents/groups/$(g)).data.hanyaPelajar == false
-        || isPelajar());
-  allow delete: if me() == uid || isAdmin(g);
-}
-      match /messages/{m} {
-        allow read: if isMember(g);
-        allow create: if isMember(g) && request.resource.data.uid == me()
-          && !(request.resource.data.jenis == 'usulan' && isPelajar());
-        allow update, delete: if isAdmin(g) || resource.data.uid == me();
+    function groupDocPath(g) { return /databases/$(database)/documents/groups/$(g); }
+    function groupMemberPath(g, uid) {
+      return /databases/$(database)/documents/groups/$(g)/members/$(uid);
+    }
+    function groupBanPath(g, uid) {
+      return /databases/$(database)/documents/groups/$(g)/bans/$(uid);
+    }
+    function groupRequestPath(g, uid) {
+      return /databases/$(database)/documents/groups/$(g)/joinRequests/$(uid);
+    }
+    function groupMetaPath(g, id) {
+      return /databases/$(database)/documents/groups/$(g)/meta/$(id);
+    }
+    function groupData(g) { return get(groupDocPath(g)).data; }
+    function groupDataAfter(g) { return getAfter(groupDocPath(g)).data; }
+
+    function groupIsMember(g) { return exists(groupMemberPath(g, me())); }
+    function groupRole(g) {
+      return groupIsMember(g) ? get(groupMemberPath(g, me())).data.role : '';
+    }
+    function groupIsAdmin(g) { return groupRole(g) in ['owner', 'admin']; }
+    function groupIsOwner(g) { return groupRole(g) == 'owner'; }
+
+    function groupValidText(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+    function groupOptionalText(d, key, max) {
+      return !(key in d) || groupValidText(d[key], 0, max);
+    }
+
+    // Tanggal 'YYYY-MM-DD' menurut WIB (UTC+7), sama dengan dayKey di src/lib/date.ts.
+    function groupPad2(n) { return n < 10 ? '0' + string(n) : string(n); }
+    function groupTodayWib() {
+      let t = request.time + duration.value(7, 'h');
+      return string(t.year()) + '-' + groupPad2(t.month()) + '-' + groupPad2(t.day());
+    }
+
+    // Kuota harian (grup maks. 3, laporan maks. 10): naik tepat 1 di batch ini, reset per
+    // hari WIB. Dipakai juga untuk memastikan grup/laporan tidak dibuat tanpa menaikkan kuota.
+    function groupQuotaNext(path, max) {
+      let after = getAfter(path).data;
+      let before = exists(path) ? get(path).data : { 'day': '', 'count': 0 };
+      return after.day == groupTodayWib()
+        && after.count == (before.day == after.day ? before.count + 1 : 1)
+        && after.count <= max;
+    }
+    function groupCreateQuotaPath(uid) {
+      return /databases/$(database)/documents/groupCreateQuotas/$(uid);
+    }
+
+    // ----- groups ---------------------------------------------------------------
+
+    // Mode terbatas (email belum terverifikasi) hanya grup publik non-khusus-pelajar.
+    // Grup khusus pelajar hanya untuk akun pelajar. Query harus memfilter field yang sama
+    // (lihat viewerConstraints di firestoreService.ts).
+    function groupCanRead(d) {
+      return userEmailVerified()
+        ? (d.studentOnly == false || userIsStudent(me()) || modIsModerator())
+        : (d.visibility == 'public' && d.studentOnly == false);
+    }
+
+    function groupValidSettings(d) {
+      return groupValidText(d.name, 3, 40)
+        && groupValidText(d.topic, 2, 40)
+        && groupValidText(d.description, 0, 300)
+        && d.targetLevel in ['sma_smk', 'university', 'general', 'mixed']
+        && d.visibility in ['public', 'private']
+        && d.capacity is int && d.capacity >= 2 && d.capacity <= 100;
+    }
+
+    function groupCreateKeys() {
+      return ['name', 'topic', 'targetLevel', 'description', 'visibility', 'studentOnly',
+              'capacity', 'ownerId', 'memberCount', 'lastActivityAt', 'createdAt'];
+    }
+
+    function groupValidCreate(g) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(groupCreateKeys())
+        && d.keys().hasAll(groupCreateKeys())
+        && groupValidSettings(d)
+        && userEmailVerified()
+        && !modIsRestricted(me())
+        && d.ownerId == me()
+        && d.memberCount == 1
+        && d.studentOnly is bool
+        && (d.studentOnly == false || userIsStudent(me()))
+        && d.lastActivityAt == request.time
+        && d.createdAt == request.time
+        && getAfter(groupMemberPath(g, me())).data.role == 'owner'
+        && groupQuotaNext(groupCreateQuotaPath(me()), 3);
+    }
+
+    // memberCount hanya berubah ±1 bersama dokumen anggota yang dibuat/dihapus di batch
+    // yang sama. Anggota yang berubah ditunjuk penanda meta/memberChange.
+    function groupValidCountChange(g) {
+      let d = request.resource.data;
+      let marker = getAfter(groupMetaPath(g, 'memberChange')).data;
+      let before = exists(groupMemberPath(g, marker.uid));
+      let after = existsAfter(groupMemberPath(g, marker.uid));
+      return marker.at == request.time
+        && ((d.memberCount == resource.data.memberCount + 1 && !before && after
+              && d.memberCount <= resource.data.capacity)
+          || (d.memberCount == resource.data.memberCount - 1 && before && !after));
+    }
+
+    // Serah kepemilikan: pemilik lama jadi admin, penerima jadi owner, di batch yang sama.
+    function groupValidTransfer(g) {
+      let d = request.resource.data;
+      return resource.data.ownerId == me()
+        && groupIsOwner(g)
+        && d.ownerId != me()
+        && getAfter(groupMemberPath(g, d.ownerId)).data.role == 'owner'
+        && getAfter(groupMemberPath(g, me())).data.role == 'admin';
+    }
+
+    function groupValidUpdate(g) {
+      let d = request.resource.data;
+      let changed = d.diff(resource.data).affectedKeys();
+      return (changed.hasOnly(['name', 'topic', 'targetLevel', 'description', 'visibility',
+                               'capacity'])
+              && groupIsAdmin(g)
+              && groupValidSettings(d)
+              && d.capacity >= d.memberCount)
+        || (changed.hasOnly(['lastActivityAt'])
+              && d.lastActivityAt == request.time
+              && groupIsMember(g))
+        || (changed.hasOnly(['ownerId']) && groupValidTransfer(g))
+        || (changed.hasOnly(['memberCount']) && groupValidCountChange(g));
+    }
+
+    // ----- members --------------------------------------------------------------
+
+    function groupMemberKeys() {
+      return ['uid', 'role', 'displayName', 'photoURL', 'accountMode', 'joinedAt'];
+    }
+
+    // Pemilik saat grup dibuat di batch yang sama (sisanya diperiksa groupValidCreate).
+    function groupIsNewOwner(g, uid, d) {
+      return uid == me()
+        && d.role == 'owner'
+        && !exists(groupDocPath(g))
+        && groupDataAfter(g).ownerId == me()
+        && d.accountMode == userData(me()).accountMode;
+    }
+
+    function groupIsSelfJoin(g, uid, d) {
+      let group = groupData(g);
+      return uid == me()
+        && d.role == 'member'
+        && userEmailVerified()
+        && d.accountMode == userData(me()).accountMode
+        && group.visibility == 'public'
+        && group.memberCount < group.capacity
+        && (group.studentOnly == false || d.accountMode == 'student')
+        && !exists(groupBanPath(g, me()))
+        && !modIsRestricted(me())
+        && groupDataAfter(g).memberCount == group.memberCount + 1;
+    }
+
+    // Admin menerima permintaan bergabung (grup privat): data anggota disalin dari permintaan.
+    function groupIsAccepted(g, uid, d) {
+      let group = groupData(g);
+      let req = get(groupRequestPath(g, uid)).data;
+      return d.role == 'member'
+        && groupIsAdmin(g)
+        && req.status == 'pending'
+        && getAfter(groupRequestPath(g, uid)).data.status == 'approved'
+        && d.accountMode == req.accountMode
+        && d.displayName == req.displayName
+        && group.memberCount < group.capacity
+        && (group.studentOnly == false || d.accountMode == 'student')
+        && !exists(groupBanPath(g, uid))
+        && groupDataAfter(g).memberCount == group.memberCount + 1;
+    }
+
+    function groupValidMemberCreate(g, uid) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(groupMemberKeys())
+        && d.uid == uid
+        && groupValidText(d.displayName, 1, 40)
+        && groupOptionalText(d, 'photoURL', 2048)
+        && d.joinedAt == request.time
+        && (groupIsNewOwner(g, uid, d) || groupIsSelfJoin(g, uid, d) || groupIsAccepted(g, uid, d));
+    }
+
+    // Ubah role hanya oleh pemilik: admin <-> member, atau serah kepemilikan.
+    function groupValidRoleChange(g, uid) {
+      let d = request.resource.data;
+      return d.diff(resource.data).affectedKeys().hasOnly(['role'])
+        && groupIsOwner(g)
+        && ((uid != me() && resource.data.role in ['admin', 'member']
+              && d.role in ['admin', 'member'])
+          || (uid != me() && d.role == 'owner'
+              && groupData(g).ownerId == me() && groupDataAfter(g).ownerId == uid)
+          || (uid == me() && d.role == 'admin' && groupDataAfter(g).ownerId != me()));
+    }
+
+    // Keluar sendiri (bukan pemilik), admin mengeluarkan anggota biasa, atau pemilik.
+    function groupValidMemberDelete(g, uid) {
+      let role = resource.data.role;
+      return role != 'owner'
+        && (uid == me() || (groupIsAdmin(g) && role == 'member') || groupIsOwner(g))
+        && groupDataAfter(g).memberCount == groupData(g).memberCount - 1;
+    }
+
+    // ----- messages -------------------------------------------------------------
+
+    function groupCanReadMessage(g, msg) {
+      return userEmailVerified()
+        && groupIsMember(g)
+        && msg.audience in ['all', get(groupMemberPath(g, me())).data.accountMode];
+    }
+
+    function groupValidTextMessage(d) {
+      return d.type == 'text'
+        && d.keys().hasOnly(['type', 'senderId', 'senderDisplayName', 'senderPhotoURL', 'text',
+                             'mentions', 'replyToId', 'audience', 'createdAt'])
+        && groupValidText(d.text, 1, 2000)
+        && (!('mentions' in d) || (d.mentions is list && d.mentions.size() <= 20))
+        && groupOptionalText(d, 'replyToId', 100);
+    }
+
+    // Kartu sesi (Batch 3, A), disepakati di Prompt 2.7: host sesi grup ini, sesi dibuat
+    // di batch yang sama.
+    function groupValidSessionMessage(g, d) {
+      let session = getAfter(/databases/$(database)/documents/sessions/$(d.sessionId)).data;
+      return d.type == 'session'
+        && d.keys().hasOnly(['type', 'senderId', 'senderDisplayName', 'senderPhotoURL',
+                             'sessionId', 'audience', 'createdAt'])
+        && d.sessionId is string
+        && session.hostId == me()
+        && session.parent.kind == 'group'
+        && session.parent.id == g;
+    }
+
+    function groupValidMessageCreate(g) {
+      let d = request.resource.data;
+      let member = get(groupMemberPath(g, me())).data;
+      return userEmailVerified()
+        && !modIsRestricted(me())
+        && d.senderId == me()
+        && d.audience == 'all'
+        && d.createdAt == request.time
+        && (!('senderDisplayName' in d) || d.senderDisplayName == member.displayName)
+        && (!('senderPhotoURL' in d) || d.senderPhotoURL == member.get('photoURL', null))
+        && (groupValidTextMessage(d) || groupValidSessionMessage(g, d));
+    }
+
+    // Admin/pemilik grup atau moderator: pin, atau soft delete. Isi tidak bisa diubah,
+    // kecuali teks dikosongkan bersamaan dengan penghapusan (isi tidak tersisa di database).
+    function groupValidMessageUpdate(g) {
+      let d = request.resource.data;
+      let changed = d.diff(resource.data).affectedKeys();
+      let byAdmin = groupIsAdmin(g);
+      let byMod = modIsModerator();
+      return (byAdmin || byMod)
+        && ((changed.hasOnly(['pinned']) && d.pinned is bool && !('deletedAt' in resource.data))
+          || (changed.hasOnly(['deletedAt', 'deletedBy', 'deletedByRole', 'pinned', 'text'])
+              && d.deletedAt == request.time
+              && d.deletedBy == me()
+              && ((d.deletedByRole == 'admin' && byAdmin)
+                || (d.deletedByRole == 'moderator' && byMod))
+              && d.get('pinned', false) == false
+              && (!('text' in changed) || d.text == '')));
+    }
+
+    // ----- meta (catatan, pin, penanda anggota) ---------------------------------
+
+    function groupValidMetaWrite(g, id) {
+      let d = request.resource.data;
+      return (id == 'note'
+              && groupIsAdmin(g)
+              && d.keys().hasOnly(['text', 'updatedBy', 'updatedAt'])
+              && groupValidText(d.text, 1, 6000)
+              && d.updatedBy == me()
+              && d.updatedAt == request.time)
+        || (id == 'pins'
+              && (groupIsAdmin(g) || modIsModerator())
+              && d.keys().hasOnly(['ids'])
+              && d.ids is list && d.ids.size() <= 3)
+        || (id == 'memberChange'
+              && d.keys().hasOnly(['uid', 'at'])
+              && d.at == request.time
+              && (d.uid == me() || groupIsAdmin(g)));
+    }
+
+    // ----- joinRequests dan bans ------------------------------------------------
+
+    function groupValidJoinRequest(g, uid) {
+      let d = request.resource.data;
+      let group = groupData(g);
+      let profile = userData(me());
+      return uid == me()
+        && d.keys().hasOnly(['uid', 'displayName', 'photoURL', 'accountMode', 'message',
+                             'status', 'createdAt'])
+        && d.uid == uid
+        && d.status == 'pending'
+        && d.createdAt == request.time
+        && userEmailVerified()
+        && d.displayName == profile.displayName
+        && d.accountMode == profile.accountMode
+        && groupOptionalText(d, 'photoURL', 2048)
+        && groupOptionalText(d, 'message', 200)
+        && group.visibility == 'private'
+        && (group.studentOnly == false || d.accountMode == 'student')
+        && !exists(groupMemberPath(g, uid))
+        && !exists(groupBanPath(g, uid))
+        && !modIsRestricted(me());
+    }
+
+    function groupValidRequestDecision(g) {
+      let d = request.resource.data;
+      return groupIsAdmin(g)
+        && resource.data.status == 'pending'
+        && d.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedBy', 'decidedAt'])
+        && d.status in ['approved', 'rejected']
+        && d.decidedBy == me()
+        && d.decidedAt == request.time
+        && (d.status == 'rejected' || existsAfter(groupMemberPath(g, resource.data.uid)));
+    }
+
+    function groupValidBan(g, uid) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'displayName', 'photoURL', 'bannedBy', 'reason', 'createdAt'])
+        && d.uid == uid
+        && uid != me()
+        && d.bannedBy == me()
+        && d.createdAt == request.time
+        && groupOptionalText(d, 'displayName', 40)
+        && groupOptionalText(d, 'photoURL', 2048)
+        && groupOptionalText(d, 'reason', 300)
+        && (!exists(groupMemberPath(g, uid)) || get(groupMemberPath(g, uid)).data.role != 'owner');
+    }
+
+    match /groups/{g} {
+      allow read: if signedIn() && groupCanRead(resource.data);
+      allow create: if signedIn() && groupValidCreate(g);
+      allow update: if signedIn() && groupValidUpdate(g);
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if signedIn() && (me() == uid || groupIsMember(g) || modIsModerator());
+        allow create: if signedIn() && groupValidMemberCreate(g, uid);
+        allow update: if signedIn() && groupValidRoleChange(g, uid);
+        allow delete: if signedIn() && groupValidMemberDelete(g, uid);
       }
+
+      match /messages/{m} {
+        allow read: if signedIn() && (modIsModerator() || groupCanReadMessage(g, resource.data));
+        allow create: if signedIn() && groupValidMessageCreate(g);
+        allow update: if signedIn() && groupValidMessageUpdate(g);
+        allow delete: if false;
+      }
+
+      match /meta/{id} {
+        allow read: if signedIn() && (groupIsMember(g) || modIsModerator());
+        allow create, update: if signedIn() && groupValidMetaWrite(g, id);
+        allow delete: if signedIn() && id == 'note' && groupIsAdmin(g);
+      }
+
+      match /joinRequests/{uid} {
+        allow read: if signedIn() && (me() == uid || groupIsAdmin(g));
+        allow create: if signedIn() && groupValidJoinRequest(g, uid);
+        // Pemohon boleh mengirim ulang setelah permintaan lama diputuskan.
+        allow update: if signedIn()
+          && ((me() == uid && resource.data.status != 'pending' && groupValidJoinRequest(g, uid))
+            || groupValidRequestDecision(g));
+        allow delete: if signedIn()
+          && ((me() == uid && resource.data.status == 'pending') || groupIsAdmin(g));
+      }
+
+      match /bans/{uid} {
+        allow read: if signedIn() && (me() == uid || groupIsAdmin(g));
+        allow create: if signedIn() && groupIsAdmin(g) && groupValidBan(g, uid);
+        allow update: if false;
+        allow delete: if signedIn() && groupIsAdmin(g);
+      }
+      // Blok lama di luar wewenang Batch 2 (dibiarkan apa adanya, lihat docs/batch-2-integrasi.md).
       match /utas/{u}/{sub=**} {
         allow read: if isMember(g);
         allow write: if isMember(g);
@@ -201,6 +566,148 @@ service cloud.firestore {
         allow delete: if isAdmin(g);
       }
     }
+
+    // Query collection group `members` where uid == me() (useMyGroups).
+    match /{path=**}/members/{memberId} {
+      allow read: if signedIn() && resource.data.uid == me();
+    }
+
+    match /groupCreateQuotas/{uid} {
+      allow read: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['day', 'count'])
+        && groupQuotaNext(groupCreateQuotaPath(uid), 3);
+      allow delete: if false;
+    }
+
+    // ----- moderasi ---------------------------------------------------------------
+
+    function modIsModerator() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/moderators/$(request.auth.uid));
+    }
+    function modSanctionPath(uid) { return /databases/$(database)/documents/sanctions/$(uid); }
+    // Sanksi yang membatasi: blokir permanen, atau bisu/suspend yang belum berakhir.
+    // Peringatan tidak membatasi.
+    function modRestricts(s) {
+      return s.level == 'ban'
+        || (s.level in ['mute_24h', 'suspend_7d'] && s.until > request.time);
+    }
+    function modIsRestricted(uid) {
+      return exists(modSanctionPath(uid)) && modRestricts(get(modSanctionPath(uid)).data);
+    }
+    // Blokir permanen menolak semua aksi tulis (lapor dan blok juga).
+    function modIsBanned(uid) {
+      return exists(modSanctionPath(uid)) && get(modSanctionPath(uid)).data.level == 'ban';
+    }
+    function modReportQuotaPath(uid) {
+      return /databases/$(database)/documents/reportQuotas/$(uid);
+    }
+
+    function modValidBlock(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['blockerUid', 'blockedUid', 'blockedDisplayName',
+                               'blockedPhotoURL', 'createdAt'])
+        && d.blockerUid == me()
+        && d.blockedUid is string
+        && d.blockedUid != me()
+        && id == me() + '_' + d.blockedUid
+        && d.createdAt == request.time
+        && groupOptionalText(d, 'blockedDisplayName', 40)
+        && groupOptionalText(d, 'blockedPhotoURL', 2048)
+        && !modIsBanned(me());
+    }
+
+    function modReportKeys() {
+      return ['reporterId', 'reporterMode', 'target', 'reportedUid', 'reportedMode', 'category',
+              'evidence', 'priority', 'status', 'createdAt'];
+    }
+
+    // Prioritas sama dengan reportPriority() di moderationRules.ts. Mode terlapor, bila diisi,
+    // harus sama dengan profilnya supaya prioritas tidak bisa dinaikkan dari klien.
+    function modValidReport() {
+      let d = request.resource.data;
+      let mode = userData(me()).accountMode;
+      let reportedMode = d.get('reportedMode', null);
+      return d.keys().hasOnly(modReportKeys())
+        && userEmailVerified()
+        && !modIsBanned(me())
+        && d.reporterId == me()
+        && d.reporterMode == mode
+        && d.status == 'open'
+        && d.createdAt == request.time
+        && d.category in ['spam', 'harassment', 'inappropriate', 'personal_data', 'scam',
+                          'student_contact', 'other']
+        && d.target is map
+        && d.get('reportedUid', '') != me()
+        && (reportedMode == null || reportedMode == userData(d.reportedUid).accountMode)
+        && d.priority == ((mode == 'student' || reportedMode == 'student'
+                           || d.category == 'student_contact') ? 'high' : 'normal')
+        && d.evidence is map
+        && d.evidence.get('note', '').size() <= 500
+        && d.evidence.get('snapshotText', '').size() <= 1000
+        && groupQuotaNext(modReportQuotaPath(me()), 10);
+    }
+
+    // Moderator: status, peninjau, keputusan, dan log. Identitas laporan terkunci; laporan
+    // yang sudah selesai tidak bisa diubah; log hanya bertambah satu entri milik moderator ini.
+    function modValidReportUpdate() {
+      let d = request.resource.data;
+      let changed = d.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['status', 'reviewerId', 'decision', 'actions', 'updatedAt'])
+        && resource.data.status in ['open', 'in_review']
+        && d.status in ['in_review', 'resolved', 'dismissed']
+        && d.updatedAt == request.time
+        && (!('actions' in changed)
+          || (d.actions.size() == resource.data.get('actions', []).size() + 1
+              && d.actions[d.actions.size() - 1].moderatorId == me()));
+    }
+
+    function modValidSanction(uid) {
+      let d = request.resource.data;
+      let before = resource == null ? 0 : resource.data.history.size();
+      return d.keys().hasOnly(['uid', 'level', 'until', 'reason', 'history', 'updatedAt'])
+        && d.uid == uid
+        && uid != me()
+        && d.level in ['warning', 'mute_24h', 'suspend_7d', 'ban']
+        && d.history is list
+        && d.history.size() == before + 1
+        && d.history[d.history.size() - 1].moderatorId == me();
+    }
+
+    match /blocks/{id} {
+      allow read: if signedIn() && resource.data.blockerUid == me();
+      allow create, update: if signedIn() && modValidBlock(id);
+      allow delete: if signedIn() && resource.data.blockerUid == me() && !modIsBanned(me());
+    }
+
+    match /reports/{id} {
+      allow read: if modIsModerator();
+      allow create: if signedIn() && modValidReport();
+      allow update: if modIsModerator() && modValidReportUpdate();
+      allow delete: if false;
+    }
+
+    match /reportQuotas/{uid} {
+      allow read: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['day', 'count'])
+        && groupQuotaNext(modReportQuotaPath(uid), 10);
+      allow delete: if false;
+    }
+
+    match /sanctions/{uid} {
+      allow read: if signedIn() && (me() == uid || modIsModerator());
+      allow create, update: if modIsModerator() && modValidSanction(uid);
+      allow delete: if false;
+    }
+
+    // Moderator ditambahkan dan dicabut lewat Firebase Console (docs/moderator.md).
+    match /moderators/{uid} {
+      allow read: if signedIn() && me() == uid;
+      allow write: if false;
+    }
+    // ===== akhir grup dan moderasi (Batch 2) ====================================
 
     match /utasPribadi/{u} {
       allow read, write: if signedIn() && resource.data.uid == me();

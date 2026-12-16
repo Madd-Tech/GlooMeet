@@ -12,6 +12,7 @@ import type {
   GroupSettingsUpdate,
   ListGroupsOptions,
   NewGroup,
+  SendContext,
 } from './types'
 
 export interface GroupActions {
@@ -33,8 +34,9 @@ export interface GroupActions {
   removeMember(groupId: string, uid: string, options?: { ban?: boolean }): Promise<void>
   setMemberRole(groupId: string, uid: string, role: AssignableRole): Promise<void>
   transferOwnership(groupId: string, uid: string): Promise<void>
-  updateGroupSettings(groupId: string, partial: GroupSettingsUpdate): Promise<void>
-  sendMessage(groupId: string, text: string): Promise<string>
+  revokeBan(groupId: string, uid: string): Promise<void>
+  updateGroupSettings(groupId: string, partial: GroupSettingsUpdate, note?: string): Promise<void>
+  sendMessage(groupId: string, text: string, context?: SendContext): Promise<string>
   deleteMessage(groupId: string, messageId: string): Promise<void>
   setPinned(groupId: string, messageId: string, pinned: boolean): Promise<void>
 }
@@ -83,9 +85,10 @@ export function useGroupActions(): GroupActions {
       setMemberRole: async (groupId, target, role) =>
         s.setMemberRole(actor(), groupId, target, role),
       transferOwnership: async (groupId, target) => s.transferOwnership(actor(), groupId, target),
-      updateGroupSettings: async (groupId, partial) =>
-        s.updateGroupSettings(actor(), groupId, partial),
-      sendMessage: async (groupId, text) => s.sendMessage(actor(), groupId, text),
+      revokeBan: async (groupId, target) => s.revokeBan(actor(), groupId, target),
+      updateGroupSettings: async (groupId, partial, note) =>
+        s.updateGroupSettings(actor(), groupId, partial, note),
+      sendMessage: async (groupId, text, context) => s.sendMessage(actor(), groupId, text, context),
       deleteMessage: async (groupId, messageId) => s.deleteMessage(actor(), groupId, messageId),
       setPinned: async (groupId, messageId, pinned) =>
         s.setPinned(actor(), groupId, messageId, pinned),

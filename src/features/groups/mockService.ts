@@ -1,18 +1,21 @@
 import { Timestamp } from 'firebase/firestore'
 import type { GroupCreateQuota, Sanction, TextMessage } from '../../types'
 import { GroupError } from './groupErrors'
+import { cleanNote } from './groupSettings'
+import { MESSAGE_PAGE_SIZE } from './types'
+import { compareMessages } from './chat/messageGrouping'
 import { canSeeGroup, nextQuota, pickSimilarGroups, type GroupViewer } from './groupRules'
 import { createMockDataset, type MockDataset } from './mockData'
 import {
   checkAccept,
   checkChangeRole,
-  checkDelete,
+  checkModeration,
   checkJoin,
   checkJoinMessage,
   checkLeave,
   checkManage,
   checkNewGroup,
-  checkPin,
+  updatePins,
   checkRemove,
   checkSend,
   checkSettings,
@@ -38,6 +41,19 @@ export interface MockServiceOptions {
   latencyMs?: number
   /** Jam yang dipakai untuk timestamp baru. Default `Date.now`. */
   now?: () => number
+  /**
+   * Sumber sanksi dan moderator dari store dummy moderasi, supaya sanksi dari halaman
+   * moderator langsung berlaku di chat. Default: `data.sanctions`, tanpa moderator.
+   */
+  moderation?: MockModerationSource
+}
+
+/** Bagian store dummy moderasi yang dibaca service grup. */
+export interface MockModerationSource {
+  sanctionOf(uid: string): Sanction | null
+  isModerator(uid: string): boolean
+  /** Dipanggil setiap store berubah. Mengembalikan fungsi berhenti. */
+  subscribe(listener: () => void): () => void
 }
 
 /**
@@ -61,13 +77,16 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
   const requestsOf = (groupId: string) => (data.joinRequests[groupId] ??= [])
   const messagesOf = (groupId: string) => (data.messages[groupId] ??= [])
   const bansOf = (groupId: string) => (data.bans[groupId] ??= [])
+  const isBanned = (groupId: string, uid: string) => bansOf(groupId).some((ban) => ban.uid === uid)
   const findGroup = (groupId: string) => data.groups.find((g) => g.id === groupId) ?? null
   const findMember = (groupId: string, uid: string) =>
     membersOf(groupId).find((m) => m.uid === uid) ?? null
   const findRequest = (groupId: string, uid: string) =>
     requestsOf(groupId).find((r) => r.uid === uid) ?? null
   const roleOf = (groupId: string, uid: string) => findMember(groupId, uid)?.role ?? null
-  const sanctionOf = (uid: string): Sanction | null => data.sanctions[uid] ?? null
+  const moderation = options.moderation
+  const sanctionOf = (uid: string): Sanction | null =>
+    moderation ? moderation.sanctionOf(uid) : (data.sanctions[uid] ?? null)
 
   /** Ganti dokumen dengan salinan baru supaya React melihat perubahan referensi. */
   function patchGroup(groupId: string, patch: Partial<GroupDoc>) {
@@ -90,6 +109,8 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
   function emit() {
     for (const listener of [...listeners]) listener()
   }
+  // Sanksi baru dari moderator langsung sampai ke watchJoinBlockers/watchCreateBlockers.
+  moderation?.subscribe(emit)
 
   /** Mendaftarkan listener; nilai pertama dikirim asinkron seperti onSnapshot. */
   function watch<T>(read: () => T, next: (value: T) => void, onError?: OnError) {
@@ -188,7 +209,7 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
           {
             group: findGroup(groupId),
             isMember: findMember(groupId, actor.uid) !== null,
-            isBanned: bansOf(groupId).includes(actor.uid),
+            isBanned: isBanned(groupId, actor.uid),
             sanction: sanctionOf(actor.uid),
             now: clock(),
           },
@@ -209,7 +230,7 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
           {
             group: findGroup(groupId),
             isMember: findMember(groupId, actor.uid) !== null,
-            isBanned: bansOf(groupId).includes(actor.uid),
+            isBanned: isBanned(groupId, actor.uid),
             sanction: sanctionOf(actor.uid),
             now: clock(),
           },
@@ -247,7 +268,7 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
         const request = findRequest(groupId, uid)
         checkAccept(roleOf(groupId, actor.uid), group, request, {
           isMember: findMember(groupId, uid) !== null,
-          isBanned: bansOf(groupId).includes(uid),
+          isBanned: isBanned(groupId, uid),
         })
         if (!group || !request) return
         data.members[groupId] = [
@@ -287,11 +308,21 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
       mutate(() => {
         const group = findGroup(groupId)
         if (!group) throw new GroupError('not_found')
-        checkRemove(roleOf(groupId, actor.uid), findMember(groupId, uid))
+        const target = findMember(groupId, uid)
+        checkRemove(roleOf(groupId, actor.uid), target)
         data.members[groupId] = membersOf(groupId).filter((m) => m.uid !== uid)
         patchGroup(groupId, { memberCount: Math.max(0, group.memberCount - 1) })
-        if (opts.ban && !bansOf(groupId).includes(uid))
-          data.bans[groupId] = [...bansOf(groupId), uid]
+        if (opts.ban && !isBanned(groupId, uid))
+          data.bans[groupId] = [
+            {
+              uid,
+              displayName: target?.displayName,
+              photoURL: target?.photoURL,
+              bannedBy: actor.uid,
+              createdAt: stamp(),
+            },
+            ...bansOf(groupId),
+          ]
       }),
 
     setMemberRole: (actor, groupId, uid, role) =>
@@ -308,13 +339,22 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
         patchGroup(groupId, { ownerId: uid })
       }),
 
-    updateGroupSettings: (actor, groupId, partial) =>
+    revokeBan: (actor, groupId, uid) =>
+      mutate(() => {
+        checkManage(roleOf(groupId, actor.uid))
+        data.bans[groupId] = bansOf(groupId).filter((ban) => ban.uid !== uid)
+      }),
+
+    updateGroupSettings: (actor, groupId, partial, note) =>
       mutate(() => {
         const clean = checkSettings(roleOf(groupId, actor.uid), findGroup(groupId), partial)
+        const text = cleanNote(note)
+        if (text) data.notes[groupId] = { text, updatedBy: actor.uid, updatedAt: stamp() }
+        else if (text === '') delete data.notes[groupId]
         if (Object.keys(clean).length > 0) patchGroup(groupId, clean)
       }),
 
-    sendMessage: (actor, groupId, text) =>
+    sendMessage: (actor, groupId, text, context) =>
       mutate(() => {
         const clean = checkSend(
           findMember(groupId, actor.uid),
@@ -322,8 +362,13 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
           text,
           clock(),
         )
+        const member = findMember(groupId, actor.uid)
+        const id = context?.id ?? `${groupId}-baru-${nextId++}`
+        if (messagesOf(groupId).some((m) => m.id === id)) return id
         const message: TextMessage = {
-          id: `${groupId}-baru-${nextId++}`,
+          id,
+          senderDisplayName: member?.displayName,
+          senderPhotoURL: member?.photoURL,
           type: 'text',
           senderId: actor.uid,
           text: clean,
@@ -338,8 +383,9 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
     deleteMessage: (actor, groupId, messageId) =>
       mutate(() => {
         const message = messagesOf(groupId).find((m) => m.id === messageId) ?? null
-        checkDelete(actor.uid, roleOf(groupId, actor.uid), message)
+        checkModeration(roleOf(groupId, actor.uid), message)
         patchMessage(groupId, messageId, {
+          pinned: false,
           deletedAt: stamp(),
           deletedBy: actor.uid,
           ...(message?.type === 'text' ? { text: '' } : {}),
@@ -349,8 +395,37 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
     setPinned: (actor, groupId, messageId, pinned) =>
       mutate(() => {
         const message = messagesOf(groupId).find((m) => m.id === messageId) ?? null
-        checkPin(roleOf(groupId, actor.uid), message)
+        checkModeration(roleOf(groupId, actor.uid), message)
+        updatePins(
+          messagesOf(groupId)
+            .filter((m) => m.pinned)
+            .map((m) => m.id),
+          messageId,
+          pinned,
+        )
         patchMessage(groupId, messageId, { pinned })
+      }),
+
+    async getMessageContext(groupId, messageId, before, after) {
+      await wait()
+      const sorted = [...messagesOf(groupId)].sort(compareMessages)
+      const index = sorted.findIndex((m) => m.id === messageId)
+      if (index < 0) return []
+      return sorted.slice(Math.max(0, index - before), index + after + 1)
+    },
+
+    moderatorDeleteMessage: (moderatorUid, groupId, messageId) =>
+      mutate(() => {
+        const message = messagesOf(groupId).find((m) => m.id === messageId)
+        if (!message) throw new GroupError('not_found')
+        if (!moderation?.isModerator(moderatorUid)) throw new GroupError('forbidden')
+        patchMessage(groupId, messageId, {
+          pinned: false,
+          deletedAt: stamp(),
+          deletedBy: moderatorUid,
+          deletedByRole: 'moderator',
+          ...(message.type === 'text' ? { text: '' } : {}),
+        })
       }),
 
     watchGroup: (groupId, next, onError) => watch(() => findGroup(groupId), next, onError),
@@ -372,11 +447,7 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
       watch(() => ({ quota: quotas.get(uid) ?? null, sanction: sanctionOf(uid) }), next, onError),
 
     watchJoinBlockers: (groupId, uid, next, onError) =>
-      watch(
-        () => ({ isBanned: bansOf(groupId).includes(uid), sanction: sanctionOf(uid) }),
-        next,
-        onError,
-      ),
+      watch(() => ({ isBanned: isBanned(groupId, uid), sanction: sanctionOf(uid) }), next, onError),
 
     watchPendingJoinRequests: (groupId, next, onError) =>
       watch(() => requestsOf(groupId).filter((r) => r.status === 'pending'), next, onError),
@@ -392,7 +463,30 @@ export function createMockGroupsService(options: MockServiceOptions = {}): Group
         onError,
       ),
 
-    watchMessages: (groupId, count, next, onError) =>
-      watch(() => messagesOf(groupId).slice(-count), next, onError),
+    watchNote: (groupId, next, error) => watch(() => data.notes[groupId] ?? null, next, error),
+    watchBans: (id, next, error) => watch(() => bansOf(id), next, error),
+    watchPins: (id, mode, next, error) =>
+      watch(
+        () =>
+          messagesOf(id).filter(
+            (m) => m.pinned && !m.deletedAt && (m.audience === 'all' || m.audience === mode),
+          ),
+        next,
+        error,
+      ),
+    watchMessages: (id, { mode, before }, next, error) =>
+      watch(
+        () =>
+          messagesOf(id)
+            .filter(
+              (m) =>
+                (m.audience === 'all' || m.audience === mode) &&
+                (!before || compareMessages(m, before) < 0),
+            )
+            .sort(compareMessages)
+            .slice(-MESSAGE_PAGE_SIZE),
+        next,
+        error,
+      ),
   }
 }

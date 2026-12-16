@@ -212,20 +212,19 @@ export function checkSend(
   return cleanText(text, 1, MESSAGE_MAX)
 }
 
-export function checkDelete(
-  actorUid: string,
+export function checkModeration(
   actorRole: GroupRole | null,
-  message: { senderId: string } | null,
+  message: { deletedAt?: unknown } | null,
 ): void {
-  if (!message) throw new GroupError('not_found')
-  if (message.senderId !== actorUid && !canManageMembers(actorRole)) {
-    throw new GroupError('forbidden')
-  }
+  if (!message || message.deletedAt) throw new GroupError('not_found')
+  if (!canManageMembers(actorRole)) throw new GroupError('forbidden')
 }
 
-export function checkPin(actorRole: GroupRole | null, message: object | null): void {
-  if (!message) throw new GroupError('not_found')
-  if (!canManageMembers(actorRole)) throw new GroupError('forbidden')
+export function updatePins(ids: string[], messageId: string, pinned: boolean) {
+  const next = ids.filter((id) => id !== messageId)
+  if (pinned) next.push(messageId)
+  if (next.length > 3) throw new GroupError('pin_limit')
+  return next
 }
 
 /** Data anggota yang disalin dari profil saat bergabung. */

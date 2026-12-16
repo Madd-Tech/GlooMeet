@@ -2,6 +2,8 @@
 
 // Hook realtime
 export { useGroup, type UseGroupResult } from './useGroup'
+export { useGroupSettings } from './useGroupSettings'
+export { capacityError, countWords, memberOptions, NOTE_WORD_LIMIT } from './groupSettings'
 export { useGroupMembers, type UseGroupMembersResult } from './useGroupMembers'
 export { useMyMembership, type UseMyMembershipResult } from './useMyMembership'
 export { useMyGroups, type MyGroup, type UseMyGroupsResult } from './useMyGroups'

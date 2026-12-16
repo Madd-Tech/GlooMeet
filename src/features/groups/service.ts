@@ -1,5 +1,6 @@
 import { firestoreGroupsService } from './firestoreService'
 import { createMockGroupsService } from './mockService'
+import { getMockModerationStore } from '../moderation/mockStore'
 import type { GroupsService } from './types'
 
 /**
@@ -10,5 +11,5 @@ export const isMockGroupData = import.meta.env.DEV && import.meta.env.VITE_USE_M
 
 /** Satu-satunya instance service grup. Hook dan `useGroupActions()` memakai ini. */
 export const groupsService: GroupsService = isMockGroupData
-  ? createMockGroupsService()
+  ? createMockGroupsService({ moderation: getMockModerationStore() })
   : firestoreGroupsService

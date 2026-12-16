@@ -10,57 +10,60 @@ import {
   runTransaction,
   serverTimestamp,
   startAfter,
-  updateDoc,
+  documentId,
+  endBefore,
+  limitToLast,
   where,
   writeBatch,
   type DocumentReference,
   type DocumentSnapshot,
   type Query,
   type QueryConstraint,
+  type Transaction,
 } from 'firebase/firestore'
 import { db } from '../../lib/firebase'
 import { converter } from '../../lib/firestore/converter'
 import {
   COLLECTIONS,
   groupBan,
+  groupBans,
   groupCreateQuotaDoc,
   groupDoc,
   groupJoinRequest,
   groupJoinRequests,
   groupMember,
+  groupMemberChangeDoc,
   groupMembers,
   groupMessage,
   groupMessages,
+  groupNoteDoc,
+  groupPinsDoc,
   groupsCol,
+  moderatorDoc,
   sanctionDoc,
 } from '../../lib/firestore/paths'
-import type { GroupMember, Message } from '../../types'
+import type { GroupMember } from '../../types'
+import { MESSAGE_PAGE_SIZE, type ChatQuery } from './types'
 import { GroupError } from './groupErrors'
+import { cleanNote } from './groupSettings'
 import { canSeeGroup, nextQuota, pickSimilarGroups, type GroupViewer } from './groupRules'
 import {
   checkAccept,
   checkChangeRole,
-  checkDelete,
+  checkModeration,
   checkJoin,
   checkJoinMessage,
   checkLeave,
   checkManage,
   checkNewGroup,
-  checkPin,
+  updatePins,
   checkRemove,
   checkSend,
   checkSettings,
   checkTransfer,
   memberFromActor,
 } from './serviceGuards'
-import type {
-  CreateBlockers,
-  GroupsService,
-  JoinBlockers,
-  Membership,
-  MessageDoc,
-  OnError,
-} from './types'
+import type { CreateBlockers, GroupsService, JoinBlockers, Membership, OnError } from './types'
 
 const DEFAULT_PAGE_SIZE = 20
 
@@ -111,6 +114,69 @@ const membershipsOf = (uid: string) =>
     collectionGroup(db, COLLECTIONS.members).withConverter(converter<GroupMember>()),
     where('uid', '==', uid),
   )
+
+/**
+ * Penanda di batch yang sama dengan perubahan `memberCount`. Rules memakai uid ini untuk
+ * memastikan jumlah anggota hanya berubah bersama dokumen anggotanya.
+ */
+function markMemberChange(tx: Transaction, groupId: string, uid: string) {
+  const ref = groupMemberChangeDoc(groupId)
+  tx.set(ref, { id: ref.id, uid, at: serverTimestamp() })
+}
+
+function chatQuery(groupId: string, { mode, before }: ChatQuery) {
+  return query(
+    groupMessages(groupId),
+    where('audience', 'in', ['all', mode]),
+    orderBy('createdAt'),
+    orderBy(documentId()),
+    ...(before ? [endBefore(before.createdAt, before.id)] : []),
+    limitToLast(MESSAGE_PAGE_SIZE),
+  )
+}
+
+// Lepas pin dan hapus berbagi transaksi agar penghitung selalu konsisten.
+async function moderate(
+  uid: string,
+  groupId: string,
+  messageId: string,
+  action: 'delete' | 'pin' | 'unpin',
+  by: 'admin' | 'moderator' = 'admin',
+) {
+  const ref = groupMessage(groupId, messageId)
+  const pinsRef = groupPinsDoc(groupId)
+  await runTransaction(db, async (tx) => {
+    const [allowed, role, message, pins] = await Promise.all([
+      by === 'moderator' ? tx.get(moderatorDoc(uid)).then((d) => d.exists()) : false,
+      by === 'admin' ? tx.get(groupMember(groupId, uid)).then((d) => dataOf(d)?.role ?? null) : null,
+      tx.get(ref),
+      tx.get(pinsRef),
+    ])
+    const msg = dataOf(message)
+    if (by === 'moderator') {
+      // Pesan yang sudah dihapus admin boleh ditandai ulang sebagai keputusan moderator.
+      if (!msg) throw new GroupError('not_found')
+      if (!allowed) throw new GroupError('forbidden')
+    } else {
+      checkModeration(role, msg)
+    }
+    const pinned = action === 'pin'
+    const ids = updatePins(dataOf(pins)?.ids ?? [], messageId, pinned)
+    tx.set(pinsRef, { id: pinsRef.id, ids })
+    tx.update(
+      ref,
+      action === 'delete'
+        ? {
+            deletedAt: serverTimestamp(),
+            deletedBy: uid,
+            deletedByRole: by,
+            pinned: false,
+            ...(msg?.type === 'text' ? { text: '' } : {}),
+          }
+        : { pinned },
+    )
+  })
+}
 
 export const firestoreGroupsService: GroupsService = {
   async listGroups(viewer, options = {}) {
@@ -231,6 +297,7 @@ export const firestoreGroupsService: GroupsService = {
         joinedAt: serverTimestamp(),
       })
       tx.update(groupDoc(groupId), { memberCount: g.memberCount + 1 })
+      markMemberChange(tx, groupId, actor.uid)
     })
   },
 
@@ -306,6 +373,7 @@ export const firestoreGroupsService: GroupsService = {
         joinedAt: serverTimestamp(),
       })
       tx.update(groupDoc(groupId), { memberCount: g.memberCount + 1 })
+      markMemberChange(tx, groupId, uid)
       tx.update(groupJoinRequest(groupId, uid), {
         status: 'approved',
         decidedBy: actor.uid,
@@ -341,6 +409,7 @@ export const firestoreGroupsService: GroupsService = {
       checkLeave(dataOf(me))
       tx.delete(groupMember(groupId, actor.uid))
       tx.update(groupDoc(groupId), { memberCount: Math.max(0, g.memberCount - 1) })
+      markMemberChange(tx, groupId, actor.uid)
     })
   },
 
@@ -356,11 +425,14 @@ export const firestoreGroupsService: GroupsService = {
       checkRemove(dataOf(me)?.role ?? null, dataOf(target))
       tx.delete(groupMember(groupId, uid))
       tx.update(groupDoc(groupId), { memberCount: Math.max(0, g.memberCount - 1) })
+      markMemberChange(tx, groupId, uid)
       if (options.ban) {
         tx.set(groupBan(groupId, uid), {
           id: uid,
           uid,
           bannedBy: actor.uid,
+          displayName: dataOf(target)?.displayName,
+          photoURL: dataOf(target)?.photoURL,
           createdAt: serverTimestamp(),
         })
       }
@@ -391,61 +463,94 @@ export const firestoreGroupsService: GroupsService = {
     })
   },
 
-  async updateGroupSettings(actor, groupId, partial) {
+  async revokeBan(actor, groupId, uid) {
+    await runTransaction(db, async (tx) => {
+      const me = await tx.get(groupMember(groupId, actor.uid))
+      checkManage(dataOf(me)?.role ?? null)
+      tx.delete(groupBan(groupId, uid))
+    })
+  },
+
+  async updateGroupSettings(actor, groupId, partial, note) {
     await runTransaction(db, async (tx) => {
       const [group, me] = await Promise.all([
         tx.get(groupDoc(groupId)),
         tx.get(groupMember(groupId, actor.uid)),
       ])
       const clean = checkSettings(dataOf(me)?.role ?? null, dataOf(group), partial)
+      const text = cleanNote(note)
+      if (text !== undefined) {
+        const ref = groupNoteDoc(groupId)
+        if (text)
+          tx.set(ref, { id: ref.id, text, updatedBy: actor.uid, updatedAt: serverTimestamp() })
+        else tx.delete(ref)
+      }
       if (Object.keys(clean).length > 0) tx.update(groupDoc(groupId), clean)
     })
   },
 
-  async sendMessage(actor, groupId, text) {
-    const [me, sanction] = await Promise.all([
-      getDoc(groupMember(groupId, actor.uid)),
-      getDoc(sanctionDoc(actor.uid)),
-    ])
-    const clean = checkSend(dataOf(me), dataOf(sanction), text, Date.now())
-    const ref = doc(groupMessages(groupId))
+  async sendMessage(actor, groupId, text, context) {
+    // Chat sudah mengamati anggota dan sanksi. Hindari pembacaan jaringan saat offline.
+    const [me, sanction] = context
+      ? ([context.member, context.sanction] as const)
+      : await Promise.all([
+          getDoc(groupMember(groupId, actor.uid)).then(dataOf),
+          getDoc(sanctionDoc(actor.uid)).then(dataOf),
+        ])
+    if (!me || me.uid !== actor.uid) throw new GroupError('not_member')
+    const clean = checkSend(me, sanction, text, Date.now())
+    const ref = context ? groupMessage(groupId, context.id) : doc(groupMessages(groupId))
     const batch = writeBatch(db)
     batch.set(ref, {
       id: ref.id,
       type: 'text',
       senderId: actor.uid,
+      senderDisplayName: me.displayName,
+      senderPhotoURL: me.photoURL,
       text: clean,
       audience: 'all',
       createdAt: serverTimestamp(),
-    } as unknown as Message)
+    })
     batch.update(groupDoc(groupId), { lastActivityAt: serverTimestamp() })
     await batch.commit()
     return ref.id
   },
 
-  async deleteMessage(actor, groupId, messageId) {
-    const [me, message] = await Promise.all([
-      getDoc(groupMember(groupId, actor.uid)),
-      getDoc(groupMessage(groupId, messageId)),
+  deleteMessage: (actor, groupId, messageId) => moderate(actor.uid, groupId, messageId, 'delete'),
+  setPinned: (actor, groupId, messageId, pinned) =>
+    moderate(actor.uid, groupId, messageId, pinned ? 'pin' : 'unpin'),
+
+  async getMessageContext(groupId, messageId, before, after) {
+    const target = dataOf(await getDoc(groupMessage(groupId, messageId)))
+    if (!target) return []
+    const ordered = [orderBy('createdAt'), orderBy(documentId())] as const
+    const [older, newer] = await Promise.all([
+      before > 0
+        ? docsOf(
+            query(
+              groupMessages(groupId),
+              ...ordered,
+              endBefore(target.createdAt, target.id),
+              limitToLast(before),
+            ),
+          )
+        : [],
+      after > 0
+        ? docsOf(
+            query(
+              groupMessages(groupId),
+              ...ordered,
+              startAfter(target.createdAt, target.id),
+              limit(after),
+            ),
+          )
+        : [],
     ])
-    const msg = dataOf(message)
-    checkDelete(actor.uid, dataOf(me)?.role ?? null, msg)
-    await updateDoc(groupMessage(groupId, messageId), {
-      deletedAt: serverTimestamp(),
-      deletedBy: actor.uid,
-      // Isi pesan teks dikosongkan; laporan menyimpan salinannya sendiri (ReportEvidence).
-      ...(msg?.type === 'text' ? { text: '' } : {}),
-    })
+    return [...older, target, ...newer]
   },
 
-  async setPinned(actor, groupId, messageId, pinned) {
-    const [me, message] = await Promise.all([
-      getDoc(groupMember(groupId, actor.uid)),
-      getDoc(groupMessage(groupId, messageId)),
-    ])
-    checkPin(dataOf(me)?.role ?? null, dataOf(message))
-    await updateDoc(groupMessage(groupId, messageId), { pinned })
-  },
+  moderatorDeleteMessage: (moderatorUid, groupId, messageId) =>
+    moderate(moderatorUid, groupId, messageId, 'delete', 'moderator'),
 
   watchGroup: (groupId, next, onError) => watchDoc(groupDoc(groupId), next, onError),
 
@@ -533,10 +638,31 @@ export const firestoreGroupsService: GroupsService = {
       onError,
     ),
 
-  watchMessages: (groupId, count, next, onError) =>
+  watchNote: (id, next, error) => watchDoc(groupNoteDoc(id), next, error),
+  watchBans: (id, next, error) =>
+    watchQuery(query(groupBans(id), orderBy('createdAt', 'desc')), next, error),
+  watchPins: (id, mode, next, error) =>
     watchQuery(
-      query(groupMessages(groupId), orderBy('createdAt', 'desc'), limit(count)),
-      (messages: MessageDoc[]) => next([...messages].reverse()),
-      onError,
+      query(
+        groupMessages(id),
+        where('audience', 'in', ['all', mode]),
+        where('pinned', '==', true),
+        limit(3),
+      ),
+      next,
+      error,
+    ),
+  watchMessages: (id, options, next, error) =>
+    onSnapshot(
+      chatQuery(id, options),
+      { includeMetadataChanges: true },
+      (snap) =>
+        next(
+          snap.docs.map((d) => ({
+            ...d.data({ serverTimestamps: 'estimate' }),
+            pending: d.metadata.hasPendingWrites,
+          })),
+        ),
+      error,
     ),
 }

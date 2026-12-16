@@ -167,7 +167,7 @@ describe('mockService: bergabung dan keluar', () => {
   it('keluar mengurangi memberCount, pemilik harus pindah kepemilikan dulu', async () => {
     const service = setup()
     await service.leaveGroup(rizky, 'g-react-dasar')
-    expect((await service.getGroup('g-react-dasar'))?.memberCount).toBe(2)
+    expect((await service.getGroup('g-react-dasar'))?.memberCount).toBe(3)
     await expectError(service.leaveGroup(rizky, 'g-basis-data'), 'owner_must_transfer')
   })
 })
@@ -330,12 +330,15 @@ describe('mockService: peran dan pengaturan', () => {
 describe('mockService: pesan', () => {
   it('pesan baru langsung sampai ke listener', async () => {
     const service = setup()
-    const seen: number[] = []
-    const stop = service.watchMessages('g-basis-data', 50, (list) => seen.push(list.length))
+    const seen: string[] = []
+    const stop = service.watchMessages('g-basis-data', { mode: 'adult' }, (list) =>
+      seen.push(list.at(-1)!.id),
+    )
     await Promise.resolve()
-    await service.sendMessage(rizky, 'g-basis-data', 'Halo semua')
+    const sentId = await service.sendMessage(rizky, 'g-basis-data', 'Halo semua')
     stop()
-    expect(seen).toEqual([15, 16])
+    await service.sendMessage(rizky, 'g-basis-data', 'Sesudah berhenti')
+    expect(seen).toEqual(['g-basis-data-m15', sentId])
   })
 
   it('bukan anggota tidak bisa mengirim; pesan kosong ditolak', async () => {
@@ -357,13 +360,14 @@ describe('mockService: pesan', () => {
     await expectError(service.sendMessage(rizky, 'g-basis-data', 'Halo'), 'cannot_send')
   })
 
-  it('hapus oleh pengirim atau admin, bukan anggota lain', async () => {
+  it('hanya admin atau pemilik boleh menghapus, termasuk untuk pesan sendiri', async () => {
     const service = setup()
     const bima = actor('u-bima', 'adult')
+    await expectError(service.deleteMessage(bima, 'g-basis-data', 'g-basis-data-m02'), 'forbidden')
     await expectError(service.deleteMessage(bima, 'g-basis-data', 'g-basis-data-m01'), 'forbidden')
     await service.deleteMessage(rizky, 'g-basis-data', 'g-basis-data-m02')
     const list = await first<MessageDoc[]>((next) =>
-      service.watchMessages('g-basis-data', 50, next),
+      service.watchMessages('g-basis-data', { mode: 'adult' }, next),
     )
     const deleted = list.find((m) => m.id === 'g-basis-data-m02')
     expect(deleted?.deletedBy).toBe(rizky.uid)

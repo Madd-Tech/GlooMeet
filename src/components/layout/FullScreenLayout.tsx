@@ -2,7 +2,7 @@ import { Outlet } from 'react-router-dom'
 import { cn } from '../../lib/cn'
 
 /**
- * Layout layar penuh tanpa bottom nav: masuk/daftar, onboarding, chat,
+ * Layout layar penuh tanpa bottom nav: masuk/daftar, onboarding, chat pribadi,
  * pelajaran, sesi berlangsung. Halaman bebas memakai seluruh tinggi layar.
  */
 export function FullScreenLayout({ wide = false }: { wide?: boolean }) {

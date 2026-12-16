@@ -3,7 +3,7 @@ import { Shield, Sparkles, X } from 'lucide-react'
 import { cn } from '../../lib/cn'
 
 /** 'student' = label "Khusus pelajar", 'ai' = label konten buatan AI. */
-export type ChipVariant = 'default' | 'student' | 'ai'
+export type ChipVariant = 'default' | 'student' | 'ai' | 'priority'
 
 /** 'pill' = bulat penuh (filter). 'tag' = sudut 14 px untuk tag minat, sesuai prototipe. */
 export type ChipShape = 'pill' | 'tag'
@@ -32,18 +32,21 @@ export interface ChipProps {
 const defaultIcon: Record<ChipVariant, ReactNode> = {
   default: null,
   student: <Shield aria-hidden />,
+  priority: <Shield aria-hidden />,
   ai: <Sparkles aria-hidden />,
 }
 
 const defaultText: Record<ChipVariant, string | undefined> = {
   default: undefined,
   student: 'Khusus pelajar',
+  priority: 'Prioritas tinggi',
   ai: 'AI',
 }
 
 const variantClass: Record<ChipVariant, string> = {
   default: 'bg-chip text-ink',
   student: 'bg-hl-soft text-ink',
+  priority: 'bg-err text-err-bg font-semibold',
   ai: 'bg-acc text-acc-ink font-semibold tracking-wide',
 }
 

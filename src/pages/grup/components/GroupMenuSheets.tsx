@@ -48,6 +48,8 @@ export interface GroupMenuSheetProps {
   isMember: boolean
   onCopyLink: () => void
   onLeave: () => void
+  /** Buka sheet lapor grup. Kosong = tidak tampil (mis. mode terbatas). */
+  onReport?: () => void
 }
 
 /** Menu ⋯ di Detail Grup. */
@@ -59,6 +61,7 @@ export function GroupMenuSheet({
   isMember,
   onCopyLink,
   onLeave,
+  onReport,
 }: GroupMenuSheetProps) {
   return (
     <Sheet open={open} onClose={onClose} title="Menu grup">
@@ -76,10 +79,11 @@ export function GroupMenuSheet({
             Keluar grup
           </MenuItem>
         )}
-        {/* TODO(Prompt 2.6): aktifkan setelah alur laporan tersedia. */}
-        <MenuItem icon={<Flag aria-hidden />} disabled hint="Segera tersedia">
-          Laporkan grup
-        </MenuItem>
+        {onReport && (
+          <MenuItem icon={<Flag aria-hidden />} onClick={onReport}>
+            Laporkan grup
+          </MenuItem>
+        )}
       </div>
     </Sheet>
   )

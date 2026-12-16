@@ -91,9 +91,10 @@ export interface JoinContext {
 
 /**
  * Bolehkah `viewer` bergabung (grup publik) atau mengirim permintaan bergabung (grup privat).
- * Urutan cek: sudah anggota → mode terbatas/tanpa profil → disuspend/diblokir platform →
+ * Urutan cek: sudah anggota → mode terbatas/tanpa profil → disanksi platform →
  * dikeluarkan dari grup → khusus pelajar → penuh.
- * Bisu 24 jam tidak menghalangi bergabung, hanya mengirim pesan.
+ * Bisu 24 jam, suspend, dan blokir permanen menghalangi bergabung (Prompt 2.6);
+ * peringatan tidak.
  */
 export function canJoinGroup(
   viewer: GroupViewer,
@@ -103,7 +104,7 @@ export function canJoinGroup(
   if (ctx.isMember) return 'already_member'
   if (!hasCompleteProfile(viewer)) return 'limited_mode'
   const sanction = activeSanction(ctx.sanction, ctx.now)
-  if (sanction === 'suspend_7d' || sanction === 'ban') return 'sanctioned'
+  if (sanction !== null) return 'sanctioned'
   if (ctx.isBanned) return 'banned'
   if (group.studentOnly && !isStudentViewer(viewer)) return 'student_only'
   if (ctx.memberCount >= group.capacity) return 'full'

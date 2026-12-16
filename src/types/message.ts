@@ -13,13 +13,18 @@ export type MessageAudience = 'all' | 'adult' | 'student'
 interface MessageBase {
   id: string
   senderId: SenderId
+  /** Salinan data anggota saat mengirim, untuk pesan setelah pengirim keluar. */
+  senderDisplayName?: string
+  senderPhotoURL?: string
   createdAt: Timestamp
   replyToId?: string
   audience: MessageAudience
-  /** Diisi saat pesan dihapus admin/moderator/pengirim (soft delete). Isi pesan disembunyikan di UI. */
+  /** Diisi saat pesan dihapus admin/moderator (soft delete). Isi pesan disembunyikan di UI. */
   deletedAt?: Timestamp
   /** uid yang menghapus. */
   deletedBy?: string
+  /** Siapa yang menghapus: admin/pemilik grup, atau moderator platform. Kosong = admin. */
+  deletedByRole?: 'admin' | 'moderator'
   /** true = disematkan di atas chat. Diubah admin/pemilik. */
   pinned?: boolean
 }
