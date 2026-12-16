@@ -249,6 +249,13 @@
 @utility action-dock {
   @apply sticky z-10 rounded-t-card border-t border-line bg-surface px-4 py-3 shadow-pop;
   bottom: calc(var(--nav-height) + var(--nav-gap) + env(safe-area-inset-bottom) + var(--spacing) * 6);
+  @variant max-md {
+    &::after {
+      content: '';
+      @apply pointer-events-none absolute inset-x-0 top-full bg-bg;
+      height: calc(var(--nav-height) + var(--nav-gap) + env(safe-area-inset-bottom) + var(--spacing) * 6);
+    }
+  }
   @variant md { bottom: 0; }
 }
 
