@@ -51,7 +51,7 @@ export function MessageComposer({ context, send, cooldown }: Props) {
         maxLength={MESSAGE_MAX}
         ref={input}
         containerClassName="min-w-0 flex-1"
-        className="max-h-[calc(5lh+23px)] min-h-11 bg-bg py-2.5"
+        className="max-h-[calc(5lh+var(--spacing)*6)] min-h-11 rounded-tile bg-surface-2 py-2.5"
         value={text}
         onChange={(e) => setText(e.target.value)}
         hint={

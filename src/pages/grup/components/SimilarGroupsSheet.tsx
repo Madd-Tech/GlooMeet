@@ -31,12 +31,12 @@ export function SimilarGroupsSheet({
     >
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {groups.map((group) => (
-          <li key={group.id} className="flex items-center gap-3 rounded-tile bg-surface-2 p-3">
+          <li key={group.id} className="flex flex-wrap items-center gap-2 rounded-tile border border-line bg-surface p-3">
             <span aria-hidden>
               <Avatar name={group.name} shape="rounded" />
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-body font-semibold">{group.name}</span>
+              <span className="text-small font-semibold wrap-anywhere">{group.name}</span>
               <span className="num text-caption text-muted">
                 {memberCountLabel(group)} · {LEVEL_LABEL[group.targetLevel]} · Aktif{' '}
                 {formatRelatif(group.lastActivityAt)}

@@ -54,6 +54,7 @@ export function MessageRow({
     <div
       className={cn(
         'group flex items-end gap-1',
+        !m.deletedAt && !failed && 'message-enter',
         start ? 'mt-3' : 'mt-1',
         mine && 'flex-row-reverse',
       )}
@@ -65,8 +66,8 @@ export function MessageRow({
       )}
       <div
         className={cn(
-          'min-w-0 max-w-[78%] rounded-tile px-3.5 py-2 text-body shadow-soft [overflow-wrap:anywhere] md:max-w-[70%]',
-          mine ? 'rounded-br-field bg-pill text-pill-ink' : 'rounded-bl-field bg-surface text-ink',
+          'min-w-0 max-w-[78%] rounded-card px-3.5 py-2.5 text-body shadow-soft [overflow-wrap:anywhere] md:max-w-[70%]',
+          mine ? 'rounded-br-sm bg-pill text-pill-ink' : 'rounded-bl-sm bg-surface text-ink',
         )}
         onPointerDown={(e) => {
           if (!available || e.pointerType === 'mouse' || (e.target as Element).closest('a,button'))
@@ -91,7 +92,7 @@ export function MessageRow({
       >
         {start && !mine && <p className="m-0 mb-1 text-label font-semibold">{name}</p>}
         {m.deletedAt ? (
-          <span className="italic">
+          <span className="text-small italic">
             {m.deletedByRole === 'moderator'
               ? 'Pesan ini dihapus moderator'
               : 'Pesan ini dihapus admin'}
@@ -100,6 +101,7 @@ export function MessageRow({
           renderMessage(context, m)
         )}
         <div className="num mt-1 flex flex-wrap items-center justify-end gap-1 text-caption">
+          {failed && <span aria-hidden className="size-2 rounded-pill bg-current" />}
           {m.pinned && !m.deletedAt && <Pin aria-hidden className="size-3" />}
           {failed ? 'Gagal terkirim' : m.pending ? 'mengirim…' : null}
           <time dateTime={m.createdAt.toDate().toISOString()}>{formatJam(m.createdAt)}</time>

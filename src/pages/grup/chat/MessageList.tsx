@@ -44,7 +44,7 @@ export function MessageList({ context, chat, members, outbox, blocked }: Props) 
           {groupRows(messages).map(({ message: m, start, separator }) => (
             <li key={m.id}>
               {separator && (
-                <p className="my-4 text-center text-caption font-medium text-muted">{separator}</p>
+                <p className="mx-auto my-4 w-fit rounded-pill bg-chip px-3 py-1 text-center text-caption font-medium text-muted">{separator}</p>
               )}
               <div data-message={m.id}>
                 <MessageRow

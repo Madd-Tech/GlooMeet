@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../../components/layout'
 import { isMockAuth } from '../../../features/auth'
 import { cn } from '../../../lib/cn'
-import { Button, IconButton, Sheet } from '../../../components/ui'
+import { Avatar, Button, IconButton, Sheet } from '../../../components/ui'
 import { canManageMembers, useGroupActions } from '../../../features/groups'
 import type { ChatContext } from '../../../features/groups/chat/chatTypes'
 import { chatSlot } from '../../../features/groups/chat/chatSlots'
@@ -24,10 +24,13 @@ export function ChatHeader({ context }: { context: ChatContext }) {
         back
         backFallback={detail}
         title={
-          <Link className="flex min-h-11 flex-col justify-center text-ink no-underline" to={detail}>
-            <span className="truncate">{group.name}</span>
-            <span className="num text-label font-normal text-muted">
-              {group.memberCount} anggota
+          <Link className="flex min-h-11 items-center gap-2 text-ink no-underline" to={detail}>
+            <Avatar name={group.name} shape="rounded" />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate font-display">{group.name}</span>
+              <span className="num text-label font-normal text-muted">
+                {group.memberCount} anggota
+              </span>
             </span>
           </Link>
         }

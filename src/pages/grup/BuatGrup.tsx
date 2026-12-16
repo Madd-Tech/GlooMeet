@@ -1,7 +1,18 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../components/layout'
-import { Button, Chip, Input, RadioCard, Skeleton, Switch, Textarea } from '../../components/ui'
+import {
+  Button,
+  Card,
+  Chip,
+  Input,
+  SegmentedControl,
+  Slider,
+  RadioCard,
+  Skeleton,
+  Switch,
+  Textarea,
+} from '../../components/ui'
 import { useAuth, useIsLimitedMode } from '../../features/auth'
 import {
   DESCRIPTION_MAX,
@@ -167,127 +178,148 @@ function CreateGroupFormView({
   const descriptionLength = form.description.length
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-5 px-4">
+    <form
+      noValidate
+      onSubmit={submit}
+      className="flex flex-col gap-4 px-4 [&_:focus]:scroll-mb-52 md:[&_:focus]:scroll-mb-24"
+    >
       {quotaReached && (
-        <p role="status" className="m-0 rounded-tile bg-surface p-3.5 text-small shadow-soft">
+        <p role="status" className="m-0 rounded-tile bg-hl-soft p-3.5 text-small shadow-soft">
           Kamu sudah membuat {MAX_GROUPS_PER_DAY} grup hari ini. Coba lagi besok.
         </p>
       )}
 
       <fieldset disabled={quotaReached} className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
-        <Input
-          ref={nameRef}
-          label="Nama grup"
-          placeholder="Contoh: Basis Data Anti Panik"
-          maxLength={NAME_MAX}
-          autoComplete="off"
-          value={form.name}
-          onChange={(e) => set('name', e.target.value)}
-          onBlur={() => touch('name')}
-          error={shown('name')}
-        />
+        <Card as="section" className="flex flex-col gap-4">
+          <h2 className="m-0 flex items-center gap-2 font-display text-body font-medium">
+            <span className="num grid size-7 place-items-center rounded-pill bg-acc text-acc-ink">
+              1
+            </span>
+            Identitas grup
+          </h2>
+          <Input
+            ref={nameRef}
+            label="Nama grup"
+            placeholder="Contoh: Basis Data Anti Panik"
+            maxLength={NAME_MAX}
+            autoComplete="off"
+            value={form.name}
+            onChange={(e) => set('name', e.target.value)}
+            onBlur={() => touch('name')}
+            error={shown('name')}
+          />
 
-        <div className="flex flex-col gap-2">
-          <span id="topik-label" className="text-label font-medium text-ink">
-            Topik
-          </span>
-          <div
-            ref={topicRef}
-            role="group"
-            aria-labelledby="topik-label"
-            aria-describedby={shown('topic') ? 'topik-error' : undefined}
-            className="flex flex-wrap gap-2"
-          >
-            {INTEREST_TAGS.map((tag) => (
-              <Chip
-                key={tag}
-                selected={form.topic === tag}
-                onSelectedChange={() => set('topic', tag)}
-              >
-                {tag}
-              </Chip>
-            ))}
+          <div className="flex flex-col gap-2">
+            <span id="topik-label" className="text-label font-medium text-ink">
+              Topik
+            </span>
+            <div
+              ref={topicRef}
+              role="group"
+              aria-labelledby="topik-label"
+              aria-describedby={shown('topic') ? 'topik-error' : undefined}
+              className="flex flex-wrap gap-2"
+            >
+              {INTEREST_TAGS.map((tag) => (
+                <Chip
+                  className="px-3 text-label"
+                  key={tag}
+                  selected={form.topic === tag}
+                  onSelectedChange={() => set('topic', tag)}
+                >
+                  {tag}
+                </Chip>
+              ))}
+            </div>
+            {shown('topic') && (
+              <p id="topik-error" className="m-0 text-label font-medium text-err">
+                {shown('topic')}
+              </p>
+            )}
           </div>
-          {shown('topic') && (
-            <p id="topik-error" className="m-0 text-label font-medium text-err">
-              {shown('topic')}
-            </p>
-          )}
-        </div>
 
-        <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-          <legend className="mb-2 p-0 text-label font-medium text-ink">Jenjang anggota</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {LEVEL_FILTERS.map((level) => (
+          <SegmentedControl
+            label="Jenjang anggota"
+            name="targetLevel"
+            options={LEVEL_FILTERS}
+            value={form.targetLevel}
+            format={(level) => (level === 'general' ? 'Umum' : LEVEL_LABEL[level])}
+            onChange={(level) => set('targetLevel', level)}
+          />
+
+          <Textarea
+            ref={descriptionRef}
+            label="Deskripsi"
+            optional
+            rows={3}
+            placeholder="Tujuan grup, jadwal rutin, dan aturan singkat."
+            maxLength={DESCRIPTION_MAX}
+            value={form.description}
+            onChange={(e) => set('description', e.target.value)}
+            onBlur={() => touch('description')}
+            hint={
+              <span className="num">
+                {descriptionLength}/{DESCRIPTION_MAX}
+              </span>
+            }
+            error={shown('description')}
+          />
+        </Card>
+        <Card as="section" className="flex flex-col gap-4">
+          <h2 className="m-0 flex items-center gap-2 font-display text-body font-medium">
+            <span className="num grid size-7 place-items-center rounded-pill bg-acc text-acc-ink">
+              2
+            </span>
+            Privasi dan kapasitas
+          </h2>
+          <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+            <legend className="mb-2 p-0 text-label font-medium text-ink">Privasi</legend>
+            {VISIBILITY_OPTIONS.map((option) => (
               <RadioCard
-                key={level}
-                name="targetLevel"
-                value={level}
-                title={LEVEL_LABEL[level]}
-                checked={form.targetLevel === level}
-                onChange={() => set('targetLevel', level)}
+                key={option.value}
+                name="visibility"
+                value={option.value}
+                title={option.title}
+                description={option.description}
+                checked={form.visibility === option.value}
+                onChange={() => set('visibility', option.value)}
               />
             ))}
-          </div>
-        </fieldset>
+          </fieldset>
 
-        <Textarea
-          ref={descriptionRef}
-          label="Deskripsi"
-          optional
-          rows={3}
-          placeholder="Tujuan grup, jadwal rutin, dan aturan singkat."
-          maxLength={DESCRIPTION_MAX}
-          value={form.description}
-          onChange={(e) => set('description', e.target.value)}
-          onBlur={() => touch('description')}
-          hint={
-            <span className="num">
-              {descriptionLength}/{DESCRIPTION_MAX}
-            </span>
-          }
-          error={shown('description')}
-        />
-
-        <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-          <legend className="mb-2 p-0 text-label font-medium text-ink">Privasi</legend>
-          {VISIBILITY_OPTIONS.map((option) => (
-            <RadioCard
-              key={option.value}
-              name="visibility"
-              value={option.value}
-              title={option.title}
-              description={option.description}
-              checked={form.visibility === option.value}
-              onChange={() => set('visibility', option.value)}
-            />
-          ))}
-        </fieldset>
-
-        <Input
-          ref={capacityRef}
-          type="number"
-          inputMode="numeric"
-          min={2}
-          max={100}
-          step={1}
-          label="Kapasitas"
-          hint="2–100 anggota. Bisa diubah pemilik atau admin kapan saja."
-          value={form.capacity}
-          onChange={(e) => set('capacity', e.target.value)}
-          onBlur={() => touch('capacity')}
-          error={shown('capacity')}
-          className="num"
-        />
-
-        {canStudentOnly && (
-          <Switch
-            label="Khusus pelajar"
-            description="Hanya akun pelajar yang bisa melihat dan bergabung. Pilihan ini tidak bisa diubah setelah grup dibuat."
-            checked={form.studentOnly}
-            onCheckedChange={(checked) => set('studentOnly', checked)}
+          <Input
+            ref={capacityRef}
+            type="number"
+            inputMode="numeric"
+            min={2}
+            max={100}
+            step={1}
+            label="Kapasitas"
+            hint="2–100 anggota. Bisa diubah pemilik atau admin kapan saja."
+            value={form.capacity}
+            onChange={(e) => set('capacity', e.target.value)}
+            onBlur={() => touch('capacity')}
+            error={shown('capacity')}
+            className="num"
           />
-        )}
+
+          <Slider
+            label="Atur kapasitas"
+            min={2}
+            max={100}
+            value={form.capacity}
+            onChange={(e) => set('capacity', e.target.value)}
+            onBlur={() => touch('capacity')}
+          />
+          {canStudentOnly && (
+            <Switch
+              label="Khusus pelajar"
+              description="Hanya akun pelajar yang bisa melihat dan bergabung. Pilihan ini tidak bisa diubah setelah grup dibuat."
+              checked={form.studentOnly}
+              onCheckedChange={(checked) => set('studentOnly', checked)}
+            />
+          )}
+        </Card>
       </fieldset>
 
       {saveError && (
@@ -302,10 +334,11 @@ function CreateGroupFormView({
         </div>
       )}
 
-      <Button type="submit" className="w-full" loading={busy !== 'idle'} disabled={quotaReached}>
-        Buat grup
-      </Button>
-
+      <div className="action-dock -mx-4">
+        <Button type="submit" className="w-full" loading={busy !== 'idle'} disabled={quotaReached}>
+          Buat grup
+        </Button>
+      </div>
       <SimilarGroupsSheet
         open={similarOpen}
         onClose={() => setSimilarOpen(false)}

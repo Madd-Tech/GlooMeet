@@ -56,7 +56,7 @@ export function SanctionBanner({ className }: SanctionBannerProps) {
       role="status"
       aria-label="Status akun"
       className={cn(
-        'flex items-start gap-3 rounded-card p-4 text-ink',
+        'flex items-start gap-2 rounded-tile p-3 text-ink wrap-anywhere',
         warning ? 'bg-hl-soft' : 'bg-err-bg',
         className,
       )}

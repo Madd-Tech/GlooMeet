@@ -101,7 +101,7 @@ export function GroupInfoForm({ group, role, note, children }: Props) {
       >
         <fieldset disabled={busy} className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
           <div>
-            <Card className="flex items-center gap-3 bg-pill bg-radial-[at_95%_25%] from-acc/30 via-transparent to-transparent text-pill-ink">
+            <Card className="flex items-center gap-3 bg-inkbox bg-radial-[at_95%_25%] from-acc/30 via-transparent to-transparent text-white">
               <Avatar
                 name={group.name}
                 size="lg"
@@ -120,7 +120,7 @@ export function GroupInfoForm({ group, role, note, children }: Props) {
                 aria-expanded={expanded}
                 aria-controls="group-info"
                 onClick={() => setExpanded(!expanded)}
-                className="text-pill-ink hover:bg-pill-ink/10"
+                className="text-white hover:bg-white/10"
                 icon={<ChevronDown aria-hidden className={expanded ? 'rotate-180' : ''} />}
               />
             </Card>
@@ -189,7 +189,7 @@ export function GroupInfoForm({ group, role, note, children }: Props) {
                 inputMode="numeric"
                 value={draft.capacity ?? group.capacity}
                 onChange={(e) => edit({ capacity: e.target.value })}
-                className="num bg-surface text-center text-title font-semibold"
+                className="num bg-surface-2 text-center font-display text-display font-medium"
                 containerClassName="min-w-0 text-center"
                 aria-invalid={!!capacityIssue}
                 aria-describedby="capacity-help"
@@ -260,7 +260,7 @@ export function GroupInfoForm({ group, role, note, children }: Props) {
       </form>
       <SessionPermissionsSlot groupId={group.id} />
       {children}
-      <div className="sticky bottom-[calc(var(--nav-height)+var(--nav-gap)+env(safe-area-inset-bottom)+24px)] z-10 -mx-4 flex items-center justify-between gap-3 rounded-card border-t border-line bg-surface px-4 py-3 shadow-pop md:bottom-0 md:rounded-b-none">
+      <div className="action-dock -mx-4 flex items-center justify-between gap-3">
         <span role="status" className={error ? 'text-small text-err' : 'text-caption text-muted'}>
           {error ||
             (busy

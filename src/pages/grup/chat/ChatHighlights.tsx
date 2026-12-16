@@ -14,7 +14,7 @@ export function ChatHighlights({ note, pins, blocked, error }: Props) {
   const visible = pins.filter((m) => !blocked.has(m.senderId) && !m.deletedAt)
   if (!note && !visible.length && !error) return null
   return (
-    <section className="max-h-[30dvh] shrink-0 overflow-y-auto border-b border-line bg-surface px-4">
+    <section className="max-h-[30dvh] shrink-0 overflow-y-auto border-b border-line bg-surface-2 px-4">
       <Button
         fullWidth
         size="sm"
@@ -34,7 +34,7 @@ export function ChatHighlights({ note, pins, blocked, error }: Props) {
         <div className="flex flex-col gap-2 pb-3 text-small whitespace-pre-wrap [overflow-wrap:anywhere]">
           {note && <p className="m-0">{note}</p>}
           {visible.map((m) => (
-            <p key={m.id} className="m-0 border-l-2 border-acc pl-3">
+            <p key={m.id} className="m-0 rounded-field border-l-2 border-acc bg-surface p-3">
               {m.type === 'text' ? m.text : 'Pesan ini belum didukung di versi ini'}
             </p>
           ))}
