@@ -30,6 +30,8 @@ export function AppLayout() {
             width !== 'wide' && 'md:border-x md:border-line',
             width === 'mid' && 'md:max-w-(--content-mid)',
             width === 'wide' && 'md:max-w-none',
+            width === 'workspace' && 'max-w-7xl',
+            width === 'chat' && 'h-dvh min-h-0 max-w-7xl overflow-hidden md:min-h-0 md:pb-0',
           )}
         >
           <Outlet />

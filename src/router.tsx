@@ -41,6 +41,7 @@ import Privasi from './pages/lainnya/Privasi'
 
 const limited = { allowLimitedMode: true } satisfies AuthRouteHandle
 /** Daftar + panel detail di tablet/desktop (lihat PageWidth). */
+const workspace = { pageWidth: 'workspace' } satisfies LayoutRouteHandle
 const wide = { pageWidth: 'wide' } satisfies LayoutRouteHandle
 
 // Kerangka route GlooMeet, mengikuti daftar layar prototipe.
@@ -52,7 +53,7 @@ const wide = { pageWidth: 'wide' } satisfies LayoutRouteHandle
 // - FullScreenLayout: layar penuh tanpa bottom nav.
 // - AppLayout: semua halaman lain, dengan navigasi 5 tab (nav bawah di mobile,
 //   rail kiri di tablet/desktop). Lebar kolom tablet/desktop per route lewat
-//   `handle: { pageWidth: 'narrow' | 'mid' | 'wide' }`, default 'narrow'.
+//   `handle: { pageWidth: PageWidth }`, default 'narrow'.
 // Untuk memindahkan halaman antar-layout, pindahkan route-nya ke grup lain.
 //
 // Akses dipilih lewat AuthGuard (lihat resolveGuard di features/auth/authLogic.ts):
@@ -90,13 +91,6 @@ export const router = createBrowserRouter([
         ],
       },
       {
-        element: <FullScreenLayout chat />,
-        children: [{
-          element: <AuthGuard kind="app" />,
-          children: [{ path: 'grup/:grupId/chat', element: <ChatGrup /> }],
-        }],
-      },
-      {
         element: <FullScreenLayout />,
         children: [
           // Dokumen legal, dibuka dari Daftar
@@ -130,12 +124,13 @@ export const router = createBrowserRouter([
               { path: 'belajar', element: <Belajar /> },
               { path: 'profil', element: <Profil /> },
               // Grup (Jelajah dan Detail juga terbuka di mode terbatas)
-              { path: 'grup', element: <JelajahGrup />, handle: { ...limited, ...wide } },
+              { path: 'grup', element: <JelajahGrup />, handle: { ...limited, ...workspace } },
+              { path: 'grup/:grupId/chat', element: <ChatGrup />, handle: { pageWidth: 'chat' } },
               // Terbuka untuk mode terbatas supaya halaman sendiri yang mengarahkan ke Jelajah dengan pesan.
-              { path: 'grup/baru', element: <BuatGrup />, handle: limited },
-              { path: 'grup/:grupId', element: <DetailGrup />, handle: limited },
+              { path: 'grup/baru', element: <BuatGrup />, handle: { ...limited, ...workspace } },
+              { path: 'grup/:grupId', element: <DetailGrup />, handle: { ...limited, ...workspace } },
               { path: 'grup/:grupId/utas/:utasId', element: <UtasGrup /> },
-              { path: 'grup/:grupId/pengaturan', element: <PengaturanGrup /> },
+              { path: 'grup/:grupId/pengaturan', element: <PengaturanGrup />, handle: workspace },
               // Sesi
               { path: 'sesi/baru', element: <BuatSesi /> },
               { path: 'sesi/:sesiId/edit', element: <BuatSesi /> },
@@ -151,8 +146,8 @@ export const router = createBrowserRouter([
               { path: 'notifikasi', element: <Notifikasi /> },
               { path: 'pengaturan', element: <Pengaturan /> },
               { path: 'pengaturan/google', element: <HubungkanGoogle /> },
-              { path: 'moderasi', element: <Moderasi /> },
-              { path: 'moderasi/:laporanId', element: <TinjauLaporan /> },
+              { path: 'moderasi', element: <Moderasi />, handle: workspace },
+              { path: 'moderasi/:laporanId', element: <TinjauLaporan />, handle: workspace },
               { path: 'tentang', element: <Tentang /> },
             ],
           },
