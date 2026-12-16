@@ -1,6 +1,7 @@
 export type * from './user'
 export type * from './group'
 export type * from './message'
+export type * from './thread'
 export type * from './chat'
 export type * from './session'
 export type * from './stats'

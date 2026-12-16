@@ -1,4 +1,4 @@
-import { collection, doc } from 'firebase/firestore'
+import { collection, collectionGroup, doc } from 'firebase/firestore'
 import { db } from '../firebase'
 import { converter } from './converter'
 import type {
@@ -26,6 +26,7 @@ import type {
   ReportQuota,
   Sanction,
   Session,
+  Thread,
   UserProfile,
   UserStats,
 } from '../../types'
@@ -36,6 +37,7 @@ export const COLLECTIONS = {
   notifications: 'notifications', // sub: users/{uid}/notifications
   lessonProgress: 'lessonProgress', // sub: users/{uid}/lessonProgress
   groups: 'groups',
+  threads: 'threads',
   members: 'members', // sub: groups/{groupId}/members
   joinRequests: 'joinRequests', // sub: groups/{groupId}/joinRequests
   bans: 'bans', // sub: groups/{groupId}/bans
@@ -116,6 +118,18 @@ export const groupMemberChangeDoc = (groupId: string) =>
   doc(db, C.groups, groupId, C.meta, 'memberChange').withConverter(converter<GroupMemberChange>())
 export const groupCreateQuotaDoc = (uid: string) =>
   doc(db, C.groupCreateQuotas, uid).withConverter(converter<GroupCreateQuota>())
+
+// Utas grup
+/** Daftar utas dalam satu grup. */
+export const threads = (groupId: string) =>
+  collection(db, C.groups, groupId, C.threads).withConverter(converter<Thread>())
+/** ID utas selalu sama dengan ID pesan induk di chat grup. */
+export const thread = (groupId: string, threadId: string) => doc(threads(groupId), threadId)
+/** Balasan terpisah dari pesan utama. */
+export const threadMessages = (groupId: string, threadId: string) =>
+  collection(thread(groupId, threadId), C.messages).withConverter(converter<Message>())
+/** Untuk kueri pengikut lintas grup. Wajib dibatasi menurut uid dan audience. */
+export const allGroupThreads = () => collectionGroup(db, C.threads).withConverter(converter<Thread>())
 
 // Chats
 export const chatsCol = () => collection(db, C.chats).withConverter(converter<Chat>())
