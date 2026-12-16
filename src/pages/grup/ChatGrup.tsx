@@ -9,6 +9,8 @@ import { registerMessageRenderer } from '../../features/groups/chat/messageRende
 import { useChatConnection } from '../../features/groups/chat/useChatConnection'
 import { useChatHighlights } from '../../features/groups/chat/useChatHighlights'
 import { useMessageOutbox } from '../../features/groups/chat/useMessageOutbox'
+import { ChatThreads } from '../../features/threads/components/ChatThreads'
+import { withThreadExamples } from '../../features/threads/withThreadExamples'
 import { ChatHeader } from './chat/ChatHeader'
 import { ChatHighlights } from './chat/ChatHighlights'
 import { ChatLoading, ChatUnavailable } from './chat/ChatStates'
@@ -55,7 +57,8 @@ function Room({ context, chat, retry }: { context: ChatContext; chat: Chat; retr
   const highlights = useChatHighlights(group.id, chat.mode!, member.uid)
   const { blockedUids: blocked } = useBlockedUsers()
   const { blockers } = highlights
-  const outbox = useMessageOutbox(context, blockers.error ? null : blockers.data, chat.messages)
+  const messages = withThreadExamples(group.id, member.accountMode, chat.messages)
+  const outbox = useMessageOutbox(context, blockers.error ? null : blockers.data, messages)
   const [now, setNow] = useState(() => Date.now())
   const until = blockers.data?.sanction?.until
   useEffect(() => {
@@ -67,7 +70,7 @@ function Room({ context, chat, retry }: { context: ChatContext; chat: Chat; retr
     return () => window.clearTimeout(timeout)
   }, [until])
   return (
-    <>
+    <ChatThreads context={context} members={members.members} messages={messages} blocked={blocked}>
       <ChatHeader context={context} />
       {!online && (
         <p role="status" className="m-0 bg-hl-soft px-4 py-2 text-small text-ink">
@@ -112,6 +115,6 @@ function Room({ context, chat, retry }: { context: ChatContext; chat: Chat; retr
           <SanctionBanner />
         </div>
       )}
-    </>
+    </ChatThreads>
   )
 }

@@ -129,7 +129,7 @@ export const router = createBrowserRouter([
               // Terbuka untuk mode terbatas supaya halaman sendiri yang mengarahkan ke Jelajah dengan pesan.
               { path: 'grup/baru', element: <BuatGrup />, handle: { ...limited, ...workspace } },
               { path: 'grup/:grupId', element: <DetailGrup />, handle: { ...limited, ...workspace } },
-              { path: 'grup/:grupId/utas/:utasId', element: <UtasGrup /> },
+              { path: 'grup/:grupId/utas/:utasId', element: <UtasGrup />, handle: { pageWidth: 'chat' } },
               { path: 'grup/:grupId/pengaturan', element: <PengaturanGrup />, handle: workspace },
               // Sesi
               { path: 'sesi/baru', element: <BuatSesi /> },
