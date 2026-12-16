@@ -80,7 +80,7 @@ export default function BuatGrup() {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 md:-mb-10">
+    <div className="flex flex-col gap-4">
       <PageHeader title="Buat grup" back backFallback="/grup" backLabel="Kembali" />
       {gate.loading ? (
         <div className="flex flex-col gap-4 px-4" aria-busy="true" aria-label="Memuat form">
@@ -181,7 +181,7 @@ function CreateGroupFormView({
     <form
       noValidate
       onSubmit={submit}
-      className="flex flex-1 flex-col gap-4 px-4 [&_:focus]:scroll-mb-52 md:[&_:focus]:scroll-mb-24"
+      className="flex flex-col gap-4 px-4 max-md:[&_:focus]:scroll-mb-32"
     >
       {quotaReached && (
         <p role="status" className="m-0 rounded-tile bg-hl-soft p-3.5 text-small shadow-soft">
@@ -322,31 +322,22 @@ function CreateGroupFormView({
               onCheckedChange={(checked) => set('studentOnly', checked)}
             />
           )}
+          {saveError && (
+            <div
+              role="alert"
+              className="flex flex-col items-start gap-2 rounded-tile bg-err-bg p-3.5 text-small text-err"
+            >
+              <p className="m-0 font-medium">{saveError}</p>
+              <Button variant="secondary" size="sm" onClick={create}>
+                Coba lagi
+              </Button>
+            </div>
+          )}
+          <Button type="submit" fullWidth loading={busy !== 'idle'} disabled={quotaReached}>
+            Buat grup
+          </Button>
         </Card>
       </fieldset>
-
-      {saveError && (
-        <div
-          role="alert"
-          className="flex flex-col items-start gap-2 rounded-tile bg-err-bg p-3.5 text-small text-err"
-        >
-          <p className="m-0 font-medium">{saveError}</p>
-          <Button variant="secondary" size="sm" onClick={create}>
-            Coba lagi
-          </Button>
-        </div>
-      )}
-
-      <div className="action-dock pointer-events-none -mx-4 mt-auto border-0 bg-transparent shadow-none md:flex md:justify-end">
-        <Button
-          type="submit"
-          className="pointer-events-auto w-full md:max-w-sm"
-          loading={busy !== 'idle'}
-          disabled={quotaReached}
-        >
-          Buat grup
-        </Button>
-      </div>
       <SimilarGroupsSheet
         open={similarOpen}
         onClose={() => setSimilarOpen(false)}
