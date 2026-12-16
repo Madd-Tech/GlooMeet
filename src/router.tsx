@@ -23,6 +23,7 @@ import SetelahSesi from './pages/sesi/SetelahSesi'
 import GlooAI from './pages/glooai/GlooAI'
 import Pesan from './pages/pesan/Pesan'
 import ChatPribadi from './pages/pesan/ChatPribadi'
+import Permintaan from './pages/pesan/Permintaan'
 import KirimPermintaan from './pages/pesan/KirimPermintaan'
 import Belajar from './pages/belajar/Belajar'
 import Jalur from './pages/belajar/Jalur'
@@ -140,6 +141,7 @@ export const router = createBrowserRouter([
               { path: 'sesi/:sesiId/selesai', element: <SetelahSesi /> },
               // GlooAI, pesan, belajar, profil (turunan)
               { path: 'glooai/utas/:utasId', element: <GlooAI /> },
+              { path: 'pesan/permintaan', element: <Permintaan /> },
               { path: 'pesan/permintaan/:userId', element: <KirimPermintaan /> },
               { path: 'belajar/jalur/:jalurId', element: <Jalur /> },
               { path: 'orang/:userId', element: <ProfilOrang /> },

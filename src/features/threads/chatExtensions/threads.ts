@@ -1,6 +1,7 @@
+import { RequestAction } from '../../directMessages/RequestAction'
 import { registerChatSlot } from '../../groups/chat/chatSlots'
-import { ThreadHeader, ThreadAction, ThreadFooter } from '../components/ChatThreads'
+import { ThreadHeader, ThreadFooter } from '../components/ChatThreads'
 
 registerChatSlot('headerThreads', ThreadHeader)
-registerChatSlot('messageActions', ThreadAction)
+registerChatSlot('messageActions', RequestAction)
 registerChatSlot('messageFooter', ThreadFooter)
