@@ -13,6 +13,7 @@ import JelajahGrup from './pages/grup/JelajahGrup'
 import DetailGrup from './pages/grup/DetailGrup'
 import BuatGrup from './pages/grup/BuatGrup'
 import ChatGrup from './pages/grup/ChatGrup'
+import DaftarUtas from './pages/grup/DaftarUtas'
 import UtasGrup from './pages/grup/UtasGrup'
 import PengaturanGrup from './pages/grup/PengaturanGrup'
 import BuatSesi from './pages/sesi/BuatSesi'
@@ -129,6 +130,7 @@ export const router = createBrowserRouter([
               // Terbuka untuk mode terbatas supaya halaman sendiri yang mengarahkan ke Jelajah dengan pesan.
               { path: 'grup/baru', element: <BuatGrup />, handle: { ...limited, ...workspace } },
               { path: 'grup/:grupId', element: <DetailGrup />, handle: { ...limited, ...workspace } },
+              { path: 'grup/:grupId/utas', element: <DaftarUtas />, handle: { pageWidth: 'mid' } },
               { path: 'grup/:grupId/utas/:utasId', element: <UtasGrup />, handle: { pageWidth: 'chat' } },
               { path: 'grup/:grupId/pengaturan', element: <PengaturanGrup />, handle: workspace },
               // Sesi

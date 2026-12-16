@@ -10,9 +10,12 @@ import { canStartThread } from '../../messaging/messagingRules'
 import { useMarkReadOnView } from '../../readState'
 import { useThreadList } from '../useThreadList'
 import { threadPath, visibleThreads } from '../threadLinks'
+import { ThreadRow } from './ThreadRow'
+import { directoryPath } from '../threadDirectory'
 import { AIIdentity } from './AIIdentity'
 
 interface Index {
+  groupId: string
   threads: Map<string, Thread>
   members: Map<string, GroupMember>
   loading: boolean
@@ -42,12 +45,13 @@ export function ChatThreads({
   const { threads, loading, error } = useThreadList(query)
   const index = useMemo(
     () => ({
+      groupId: group.id,
       threads: new Map(visibleThreads(threads, messages, blocked).map((t) => [t.id, t])),
       members: new Map(members.filter((m) => !blocked.has(m.uid)).map((m) => [m.uid, m])),
       loading,
       error,
     }),
-    [threads, messages, members, blocked, loading, error],
+    [group.id, threads, messages, members, blocked, loading, error],
   )
   const last = messages.findLast((m) => !m.deletedAt && !blocked.has(m.senderId))
   useMarkReadOnView(`group:${group.id}`, last?.createdAt)
@@ -107,33 +111,24 @@ export function ThreadHeader() {
           </p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {Array.from(threads.values(), (t) => {
-              const author = members.get(t.createdBy)?.displayName.split(' ')[0] ?? 'anggota'
-              return (
+            {Array.from(threads.values())
+              .slice(0, 5)
+              .map((t) => (
                 <li key={t.id}>
-                  <Card
-                    padding="sm"
-                    className="flex items-center gap-3 rounded-tile bg-bg shadow-none"
-                    to={threadPath(t.groupId, t.id)}
-                  >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-field bg-surface">
-                      <MessagesSquare aria-hidden className="size-5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-body font-medium">{t.title}</span>
-                      <span className="num block text-small text-muted">
-                        {t.kind === 'glooai' ? 'Ditanya' : 'Dimulai'} {author} · {t.replyCount}{' '}
-                        balasan{t.lastReplyAt && ' · terakhir ' + formatJam(t.lastReplyAt)}
-                        {t.status === 'resolved' && ' · Selesai'}
-                      </span>
-                    </span>
-                    <ChevronRight aria-hidden className="size-4 shrink-0 text-muted" />
-                  </Card>
+                  <ThreadRow thread={t} author={members.get(t.createdBy)?.displayName} />
                 </li>
-              )
-            })}
+              ))}
           </ul>
         )}
+        <Button
+          fullWidth
+          className="mt-3"
+          variant="secondary"
+          to={directoryPath(index.groupId)}
+          rightIcon={<ChevronRight aria-hidden />}
+        >
+          Lihat semua utas
+        </Button>
       </Sheet>
     </>
   )
