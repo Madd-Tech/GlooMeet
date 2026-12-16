@@ -11,7 +11,7 @@ export function PriorityChip({ report, long = false }: { report: ReportDoc; long
       : 'Akun pelajar'
     : 'Prioritas tinggi'
   return (
-    <Chip icon={<ShieldAlert aria-hidden />} className="bg-err font-semibold text-surface">
+    <Chip icon={<ShieldAlert aria-hidden />} variant="priority">
       {text}
     </Chip>
   )

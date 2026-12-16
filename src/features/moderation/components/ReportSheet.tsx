@@ -148,10 +148,11 @@ function ReportSheetBody({ subject, onClose }: ReportSheetProps) {
           void submit()
         }}
       >
-        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
           <legend className="mb-2 p-0 text-label font-medium text-ink">Alasan laporan</legend>
           {REPORT_CATEGORIES.map((key) => (
             <RadioCard
+              className="min-h-11 rounded-field border-transparent bg-surface px-2 py-2 has-checked:border-transparent has-checked:bg-surface-2 has-checked:ring-0"
               key={key}
               name="alasan-laporan"
               value={key}

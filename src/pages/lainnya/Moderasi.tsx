@@ -1,7 +1,8 @@
+import { isMockAuth } from '../../features/auth'
 import { useState } from 'react'
 import { Check, CircleAlert, RotateCw, ShieldCheck } from 'lucide-react'
 import { PageHeader } from '../../components/layout'
-import { Button, Card, Chip, Skeleton } from '../../components/ui'
+import { Button, Card, Chip, SegmentedControl, Skeleton } from '../../components/ui'
 import {
   CATEGORY_LABELS,
   QUEUE_LABELS,
@@ -21,8 +22,14 @@ const FILTERS: QueueFilter[] = ['new', 'review', 'done']
 
 const EMPTY_TEXT: Record<QueueFilter, { title: string; body: string }> = {
   new: { title: 'Antrean kosong', body: 'Laporan baru akan muncul di sini.' },
-  review: { title: 'Tidak ada yang sedang ditinjau', body: 'Laporan yang sudah dibuka tapi belum diputuskan ada di sini.' },
-  done: { title: 'Belum ada laporan selesai', body: 'Laporan yang ditolak atau sudah disanksi ada di sini.' },
+  review: {
+    title: 'Tidak ada yang sedang ditinjau',
+    body: 'Laporan yang sudah dibuka tapi belum diputuskan ada di sini.',
+  },
+  done: {
+    title: 'Belum ada laporan selesai',
+    body: 'Laporan yang ditolak atau sudah disanksi ada di sini.',
+  },
 }
 
 /**
@@ -51,25 +58,31 @@ function Queue() {
   const [attempt, setAttempt] = useState(0)
   return (
     <div className="flex flex-col">
-      <PageHeader
+      <PageHeader className={isMockAuth ? 'pt-8' : undefined}
         title="Moderasi"
         subtitle="Moderator platform"
         back="/profil"
         backLabel="Kembali ke Profil"
       />
       <div className="flex flex-col gap-4 px-4 pb-8">
-        <div role="group" aria-label="Filter antrean" className="flex gap-2 overflow-x-auto">
-          {FILTERS.map((f) => (
-            <Chip key={f} selected={filter === f} onSelectedChange={() => setFilter(f)}>
-              {QUEUE_LABELS[f]}
-            </Chip>
-          ))}
-        </div>
+        <SegmentedControl
+          name="queue"
+          label="Filter antrean"
+          hideLabel
+          options={FILTERS}
+          value={filter}
+          format={(f) => QUEUE_LABELS[f]}
+          onChange={setFilter}
+        />
         <p className="m-0 flex items-start gap-2 text-small text-muted">
           <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
           Laporan dari atau tentang akun pelajar selalu di atas dan wajib ditinjau dalam 2 jam.
         </p>
-        <QueueList key={`${filter}-${attempt}`} filter={filter} onRetry={() => setAttempt((n) => n + 1)} />
+        <QueueList
+          key={`${filter}-${attempt}`}
+          filter={filter}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
       </div>
     </div>
   )
@@ -116,9 +129,16 @@ function QueueList({ filter, onRetry }: { filter: QueueFilter; onRetry: () => vo
   }
   return (
     <>
-      <p className="num m-0 text-small text-muted" role="status">
-        {reports.length} laporan{high > 0 ? ` · ${high} prioritas tinggi` : ''}
-      </p>
+      <div role="status" className="grid grid-cols-2 gap-2">
+        <Card padding="sm">
+          <strong className="num block text-title font-medium">{reports.length}</strong>
+          <span className="text-caption text-muted">Laporan ditampilkan</span>
+        </Card>
+        <Card padding="sm">
+          <strong className="num block text-title font-medium text-err">{high}</strong>
+          <span className="text-caption text-muted">Prioritas tinggi</span>
+        </Card>
+      </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {reports.map((r) => (
           <li key={r.id}>
@@ -136,7 +156,7 @@ function ReportCard({ report }: { report: ReportDoc }) {
   return (
     <Card
       to={`/moderasi/${report.id}`}
-      className={cn('press flex flex-col gap-1.5', high && 'ring-[1.5px] ring-err')}
+      className={cn('press flex flex-col gap-2 wrap-anywhere', high && 'ring-2 ring-err')}
     >
       <span className="flex flex-wrap items-center gap-1.5">
         {high && <PriorityChip report={report} />}

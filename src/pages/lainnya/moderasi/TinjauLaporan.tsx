@@ -1,3 +1,4 @@
+import { isMockAuth } from '../../../features/auth'
 import { useEffect, useRef, useState } from 'react'
 import { Link2, Trash2 } from 'lucide-react'
 import { useParams } from 'react-router-dom'
@@ -58,7 +59,7 @@ function ReportReview() {
 
   return (
     <div className="flex flex-col">
-      <PageHeader title="Tinjau laporan" back="/moderasi" backLabel="Kembali ke antrean" />
+      <PageHeader className={isMockAuth ? 'pt-8' : undefined} title="Tinjau laporan" back="/moderasi" backLabel="Kembali ke antrean" />
       <div className="flex flex-col gap-4 px-4 pb-8">
         {loading ? (
           <div role="status" aria-label="Memuat laporan" className="flex flex-col gap-3">
@@ -90,7 +91,7 @@ function ReportBody({ report }: { report: ReportDoc }) {
           <Chip className="bg-surface-2">{STATUS_LABELS[report.status]}</Chip>
           <span className="num text-caption text-muted">{formatRelatif(report.createdAt)}</span>
         </span>
-        <h2 className="m-0 text-title font-semibold">{CATEGORY_LABELS[report.category]}</h2>
+        <h2 className="m-0 font-display text-title font-semibold">{CATEGORY_LABELS[report.category]}</h2>
         <span className="text-small text-muted">
           Dilaporkan oleh {reporter} · identitas pelapor tidak ditampilkan ke terlapor
         </span>
@@ -158,7 +159,7 @@ function Evidence({ report }: { report: ReportDoc }) {
       {showContext && context.loading && <Skeleton className="h-16" />}
       {showContext && before.map(line)}
       {snapshotText ? (
-        <p className="m-0 rounded-field border-l-[3px] border-err bg-surface px-3 py-2.5 text-body wrap-anywhere">
+        <p className="m-0 rounded-field border-l-4 border-err bg-surface px-3 py-2.5 text-body wrap-anywhere">
           <strong className="font-medium">{targetName ?? 'Terlapor'}:</strong> {snapshotText}
         </p>
       ) : (
@@ -328,7 +329,7 @@ function DecisionForm({ report }: { report: ReportDoc }) {
         <legend id="keputusan" className="mb-2 p-0 text-body font-semibold">
           Sanksi bertingkat
         </legend>
-        <RadioCard
+        <RadioCard className="rounded-field bg-surface has-checked:bg-hl-soft"
           name="keputusan"
           value="dismiss"
           checked={picked === 'dismiss'}
@@ -338,7 +339,7 @@ function DecisionForm({ report }: { report: ReportDoc }) {
           description="Tidak melanggar aturan. Laporan ditutup tanpa tindakan."
         />
         {SANCTION_LEVELS.map((level) => (
-          <RadioCard
+          <RadioCard className="rounded-field bg-surface has-checked:bg-hl-soft"
             key={level}
             name="keputusan"
             value={level}
