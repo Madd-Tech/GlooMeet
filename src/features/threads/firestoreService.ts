@@ -148,13 +148,13 @@ export const firestoreThreads: ThreadService = {
       error,
     ),
   watchOrigins:
-    ({ mode }, groupId, rootId, questionId) =>
+    ({ mode }, groupId, rootId, ...otherIds) =>
     (next, error) =>
       onSnapshot(
         query(
           groupMessages(groupId),
           audience(mode),
-          where(documentId(), 'in', questionId ? [rootId, questionId] : [rootId]),
+          where(documentId(), 'in', [rootId, ...otherIds]),
         ),
         (snapshot) => next(snapshot.docs.map((d) => d.data({ serverTimestamps: 'estimate' }))),
         error,

@@ -9,7 +9,9 @@ it('menjaga ID grup dan induk sebagai dua segmen URL', () => {
 it('menyembunyikan utas dari pengirim diblokir atau induk dan konteks yang dihapus', () => {
   const { entries, extra } = createThreadData(Date.now())
   const ai = entries[0].thread
-  const messages = [...extra.values()]
+  const messages = [...extra.values()].filter(
+    (m) => m.id === ai.rootMessageId || m.id === ai.contextMessageId,
+  )
   expect(visibleThreads([ai], messages, new Set())).toEqual([ai])
   expect(visibleThreads([ai], [], new Set([ai.createdBy]))).toEqual([])
   for (const m of messages) {

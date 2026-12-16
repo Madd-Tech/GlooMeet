@@ -43,7 +43,7 @@ export interface ThreadService {
     viewer: Viewer,
     groupId: string,
     rootId: string,
-    questionId?: string,
+    ...otherIds: string[]
   ): Subscribe<Message[]>
   watchReplies(viewer: Viewer, groupId: string, id: string, size: number): Subscribe<Message[]>
   context(groupId: string, id: string, size: number): Promise<ThreadContext>

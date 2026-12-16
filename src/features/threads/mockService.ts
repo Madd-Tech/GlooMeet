@@ -129,14 +129,14 @@ export function createMockThreads(
           .slice(0, 50)
       }),
     watchOrigins:
-      ({ mode }, group, id, questionId) =>
+      ({ mode }, group, id, ...otherIds) =>
       (next, error) => {
         let version = 0
         const refresh = () => {
           const current = ++version
           Promise.all([
             message(group, id),
-            ...(questionId ? [message(group, questionId)] : []),
+            ...otherIds.map((otherId) => message(group, otherId)),
           ]).then(
             (rows) => {
               if (current === version) next(rows.filter((m) => m && visible(m, mode)))

@@ -17,7 +17,7 @@ export function useThreadOrigins(
   const source = useMemo(
     () =>
       uid && mode && group && id
-        ? threadService.watchOrigins({ uid, mode }, group, id, question)
+        ? threadService.watchOrigins({ uid, mode }, group, id, ...(question ? [question] : []))
         : null,
     [uid, mode, group, id, question],
   )
