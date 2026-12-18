@@ -7,6 +7,9 @@ import type {
   Attendance,
   Chat,
   ChatRequest,
+  ChatRequestQuota,
+  ReadMarker,
+  ReadMarkerKey,
   Block,
   Group,
   GroupBan,
@@ -46,6 +49,9 @@ export const COLLECTIONS = {
   messages: 'messages', // sub: groups/{groupId}/messages, chats/{chatId}/messages
   chats: 'chats',
   chatRequests: 'chatRequests',
+  chatRequestQuotas: 'chatRequestQuotas',
+  readMarkers: 'readMarkers',
+  items: 'items',
   sessions: 'sessions',
   googleTokens: 'googleTokens',
   attendance: 'attendance', // sub: sessions/{sessionId}/attendance
@@ -142,6 +148,23 @@ export const chatRequestsCol = () =>
   collection(db, C.chatRequests).withConverter(converter<ChatRequest>())
 export const chatRequestDoc = (requestId: string) =>
   doc(db, C.chatRequests, requestId).withConverter(converter<ChatRequest>())
+
+export const chats = chatsCol
+export const chat = chatDoc
+export const chatRequests = chatRequestsCol
+/** ID berarah agar dua permintaan berlawanan bisa dibedakan. */
+export const chatRequest = (fromUid: string, toUid: string) =>
+  chatRequestDoc(`${fromUid}_${toUid}`)
+export const chatRequestQuota = (uid: string) =>
+  doc(db, C.chatRequestQuotas, uid).withConverter(converter<ChatRequestQuota>())
+
+/** Notifikasi tersimpan Batch 5, terpisah dari path lama di users. */
+export const notificationItems = (uid: string) =>
+  collection(db, C.notifications, uid, C.items).withConverter(converter<Notification>())
+export const notificationItem = (uid: string, id: string) => doc(notificationItems(uid), id)
+export const readMarkers = (uid: string) =>
+  collection(db, C.readMarkers, uid, C.items).withConverter(converter<ReadMarker>())
+export const readMarker = (uid: string, key: ReadMarkerKey) => doc(readMarkers(uid), key)
 
 // Sessions
 export const sessionsCol = () => collection(db, C.sessions).withConverter(converter<Session>())

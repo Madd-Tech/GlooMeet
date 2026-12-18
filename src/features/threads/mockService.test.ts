@@ -11,6 +11,13 @@ const student: Viewer = { uid: MOCK_STUDENT_UID, mode: 'student' }
 const group = 'g-basis-data',
   id = group + '-m02'
 const react = 'g-react-dasar'
+it('memuat hanya pesan induk dan pertanyaan asal untuk detail GlooAI', async () => {
+  const { service } = setup()
+  const origins = await read(service.watchOrigins(adult, react, 'react-answer', 'react-question'))
+  expect(origins.map((m) => m.id)).toEqual(['react-answer', 'react-question'])
+  expect(origins[1].senderDisplayName).toBeTruthy()
+  expect(await read(service.watchOrigins(adult, react, 'react-question'))).toEqual([origins[1]])
+})
 function setup() {
   let uid = adult.uid
   const service = createMockThreads(createMockGroupsService({ latencyMs: 0 }), () => uid)

@@ -147,6 +147,18 @@ export const firestoreThreads: ThreadService = {
       (snapshot) => next(snapshot.docs.map((d) => d.data({ serverTimestamps: 'estimate' }))),
       error,
     ),
+  watchOrigins:
+    ({ mode }, groupId, rootId, ...otherIds) =>
+    (next, error) =>
+      onSnapshot(
+        query(
+          groupMessages(groupId),
+          audience(mode),
+          where(documentId(), 'in', [rootId, ...otherIds]),
+        ),
+        (snapshot) => next(snapshot.docs.map((d) => d.data({ serverTimestamps: 'estimate' }))),
+        error,
+      ),
   watchReplies:
     ({ mode }, groupId, id, size) =>
     (next, error) =>

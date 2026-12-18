@@ -13,6 +13,7 @@ import JelajahGrup from './pages/grup/JelajahGrup'
 import DetailGrup from './pages/grup/DetailGrup'
 import BuatGrup from './pages/grup/BuatGrup'
 import ChatGrup from './pages/grup/ChatGrup'
+import DaftarUtas from './pages/grup/DaftarUtas'
 import UtasGrup from './pages/grup/UtasGrup'
 import PengaturanGrup from './pages/grup/PengaturanGrup'
 import BuatSesi from './pages/sesi/BuatSesi'
@@ -22,6 +23,7 @@ import SetelahSesi from './pages/sesi/SetelahSesi'
 import GlooAI from './pages/glooai/GlooAI'
 import Pesan from './pages/pesan/Pesan'
 import ChatPribadi from './pages/pesan/ChatPribadi'
+import Permintaan from './pages/pesan/Permintaan'
 import KirimPermintaan from './pages/pesan/KirimPermintaan'
 import Belajar from './pages/belajar/Belajar'
 import Jalur from './pages/belajar/Jalur'
@@ -129,7 +131,8 @@ export const router = createBrowserRouter([
               // Terbuka untuk mode terbatas supaya halaman sendiri yang mengarahkan ke Jelajah dengan pesan.
               { path: 'grup/baru', element: <BuatGrup />, handle: { ...limited, ...workspace } },
               { path: 'grup/:grupId', element: <DetailGrup />, handle: { ...limited, ...workspace } },
-              { path: 'grup/:grupId/utas/:utasId', element: <UtasGrup /> },
+              { path: 'grup/:grupId/utas', element: <DaftarUtas />, handle: { pageWidth: 'mid' } },
+              { path: 'grup/:grupId/utas/:utasId', element: <UtasGrup />, handle: { pageWidth: 'chat' } },
               { path: 'grup/:grupId/pengaturan', element: <PengaturanGrup />, handle: workspace },
               // Sesi
               { path: 'sesi/baru', element: <BuatSesi /> },
@@ -138,6 +141,7 @@ export const router = createBrowserRouter([
               { path: 'sesi/:sesiId/selesai', element: <SetelahSesi /> },
               // GlooAI, pesan, belajar, profil (turunan)
               { path: 'glooai/utas/:utasId', element: <GlooAI /> },
+              { path: 'pesan/permintaan', element: <Permintaan /> },
               { path: 'pesan/permintaan/:userId', element: <KirimPermintaan /> },
               { path: 'belajar/jalur/:jalurId', element: <Jalur /> },
               { path: 'orang/:userId', element: <ProfilOrang /> },

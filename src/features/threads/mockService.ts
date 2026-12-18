@@ -55,6 +55,8 @@ export function createMockThreads(
     return extra.get(group + '/' + id) ?? (await groups.getMessageContext(group, id, 0, 0))[0]
   }
   return {
+    mockOrigins: (group) =>
+      [...extra].flatMap(([path, m]) => (path.startsWith(group + '/') ? [m] : [])),
     async mutate(groupId, id, action) {
       const member = await membership(groupId)
       const { sanction } = await first<JoinBlockers>((next, error) =>
@@ -126,6 +128,30 @@ export function createMockThreads(
           .sort((a, b) => compareMessages(b, a))
           .slice(0, 50)
       }),
+    watchOrigins:
+      ({ mode }, group, id, ...otherIds) =>
+      (next, error) => {
+        let version = 0
+        const refresh = () => {
+          const current = ++version
+          Promise.all([
+            message(group, id),
+            ...otherIds.map((otherId) => message(group, otherId)),
+          ]).then(
+            (rows) => {
+              if (current === version) next(rows.filter((m) => m && visible(m, mode)))
+            },
+            (e) => {
+              if (current === version) error(e)
+            },
+          )
+        }
+        const stop = groups.watchMessages(group, { mode }, refresh, error)
+        return () => {
+          version++
+          stop()
+        }
+      },
     watchReplies: ({ mode }, group, id, size) =>
       watch(
         () =>

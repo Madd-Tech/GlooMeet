@@ -36,8 +36,15 @@ export type ThreadQuery =
   | { kind: 'followed' }
 
 export interface ThreadService {
+  mockOrigins?(groupId: string): Message[]
   mutate(groupId: string, id: string, action: Action, batch?: WriteBatch): Promise<void>
   watchThreads(viewer: Viewer, query: ThreadQuery): Subscribe<Thread[]>
+  watchOrigins(
+    viewer: Viewer,
+    groupId: string,
+    rootId: string,
+    ...otherIds: string[]
+  ): Subscribe<Message[]>
   watchReplies(viewer: Viewer, groupId: string, id: string, size: number): Subscribe<Message[]>
   context(groupId: string, id: string, size: number): Promise<ThreadContext>
 }
